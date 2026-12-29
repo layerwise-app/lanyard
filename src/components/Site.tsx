@@ -59,7 +59,7 @@ export function SiteFooter() {
         <div>
           <p className='display-2 max-w-[14ch]'>{config.name} keeps everyone findable.</p>
           <nav aria-label='Footer' className='mt-8 flex flex-wrap gap-x-6 gap-y-2'>
-            <Link to='/' className={item}>
+            <Link to='/sample/$' params={{ _splat: '' }} className={item}>
               Sample company
             </Link>
             {config.parts.templates ? (
