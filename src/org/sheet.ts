@@ -114,6 +114,8 @@ export function sheetOps(chart: Chart, moves: SheetMove[]): Op[] {
 export type Difference = {
   bosses: { id: string; name: string; from: string; to: string }[];
   teams: { id: string; name: string; from: string; to: string }[];
+  /** Teams that move as a whole, with everyone in them. */
+  groups: { id: string; name: string; from: string; to: string }[];
   /** Managers over the limit, and managers whose count went up. */
   heavy: { id: string; name: string; before: number; now: number; over: boolean }[];
   empty: { id: string; name: string }[];
@@ -128,6 +130,7 @@ export function compare(before: Chart, after: Chart): Difference {
   const out: Difference = {
     bosses: [],
     teams: [],
+    groups: [],
     heavy: [],
     empty: [],
     leaderless: [],
@@ -167,7 +170,11 @@ export function compare(before: Chart, after: Chart): Difference {
   out.heavy.sort((x, y) => y.now - x.now);
   const size = (index: typeof a, id: string) =>
     index.membersOf(id).length + (index.teamJobs.get(id)?.length ?? 0);
+  const top = 'the top level';
   for (const team of Object.values(after.team)) {
+    const was = before.team[team.id];
+    if (was && was.parentId !== team.parentId)
+      out.groups.push({ id: team.id, name: team.name, from: before.team[was.parentId]?.name ?? top, to: after.team[team.parentId]?.name ?? top });
     const hasTeams = (b.children.get(team.id) ?? []).length > 0;
     if (!size(b, team.id) && !hasTeams)
       if (!before.team[team.id] || size(a, team.id))
@@ -197,4 +204,19 @@ export function compare(before: Chart, after: Chart): Difference {
   for (const team of Object.values(before.team))
     if (!after.team[team.id]) out.removed.push(team.name);
   return out;
+}
+
+/** Who to lift out on the plan, and where they were before. People in a team
+ * that moves as a whole count as moved too. */
+export function movedOn(before: Chart, after: Chart): { moved: Set<string>; left: Map<string, string[]> } {
+  const diff = compare(before, after);
+  const was = indexOf(before);
+  const now = indexOf(after);
+  const left = new Map<string, string[]>();
+  for (const { id } of diff.teams) {
+    const team = was.teamOf(id)?.id;
+    if (team && after.team[team]) left.set(team, [...(left.get(team) ?? []), id]);
+  }
+  const whole = diff.groups.flatMap((group) => now.teamsBelow(group.id)).flatMap((team) => [...now.membersOf(team).map((person) => person.id), ...(now.teamJobs.get(team) ?? []).map((job) => job.id)]);
+  return { moved: new Set([...diff.teams.map((item) => item.id), ...diff.bosses.map((item) => item.id), ...whole]), left };
 }

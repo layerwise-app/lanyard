@@ -270,7 +270,7 @@ export function DifferenceList({ before, after, diff: given, onPick }: { before:
   const more = diff.heavy.filter((item) => !item.over);
   const who = (id: string, name: string) =>
     onPick ? <button type='button' className='text-left font-semibold underline decoration-1 underline-offset-4 hover:decoration-[3px]' onClick={() => onPick(id)}>{name}</button> : <strong className='font-semibold'>{name}</strong>;
-  const none = !diff.bosses.length && !diff.teams.length && !diff.heavy.length && !diff.empty.length && !diff.added.length && !diff.removed.length && !diff.leaderless.length;
+  const none = !diff.groups.length && !diff.bosses.length && !diff.teams.length && !diff.heavy.length && !diff.empty.length && !diff.added.length && !diff.removed.length && !diff.leaderless.length;
   const part = (title: string, children: React.ReactNode, tone = '') => (
     <section className={`border-b border-line px-5 py-4 ${tone}`}>
       <h3 className='mb-2 font-display text-[15px]'>{title}</h3>
@@ -283,6 +283,7 @@ export function DifferenceList({ before, after, diff: given, onPick }: { before:
       {over.length ? part('Too many direct reports', over.map((item) => <li key={item.id}>{who(item.id, item.name)} would have {plural(item.now, 'person', 'people')} reporting to them, up from {item.before}.</li>), 'bg-yellow') : null}
       {diff.empty.length ? part('Left empty', diff.empty.map((item) => <li key={item.id}><strong className='font-semibold'>{item.name}</strong> would have nobody in it.</li>), 'bg-yellow') : null}
       {diff.leaderless.length ? part('Without a lead in the room', diff.leaderless.map((item) => <li key={item.id}><strong className='font-semibold'>{item.name}</strong> would lose its lead to another team.</li>), 'bg-yellow') : null}
+      {diff.groups.length ? part(`${plural(diff.groups.length, 'team moves', 'teams move')} as a whole`, diff.groups.map((item) => <li key={item.id}><strong className='font-semibold'>{item.name}</strong>: from {item.from} into {item.to}</li>)) : null}
       {diff.bosses.length ? part(`${plural(diff.bosses.length, 'person gets', 'people get')} a new boss`, diff.bosses.map((item) => <li key={item.id}>{who(item.id, item.name)}: {item.from} → {item.to}</li>)) : null}
       {diff.teams.length ? part(`${plural(diff.teams.length, 'person changes', 'people change')} teams`, diff.teams.map((item) => <li key={item.id}>{who(item.id, item.name)}: {item.from} → {item.to}</li>)) : null}
       {more.length ? part('More people to lead', more.map((item) => <li key={item.id}>{who(item.id, item.name)}: {item.before} → {item.now} direct reports</li>)) : null}

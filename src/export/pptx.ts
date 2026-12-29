@@ -31,10 +31,10 @@ export async function makeSlides(pages: PageDrawing[], title: string, face: (id:
     slide.addText([{ text: page.sub, options: { bold: true, breakLine: true } }, { text: [page.note, page.number].filter(Boolean).join('  |  ') }], { ...font, x: 7.8, y: 0, w: wide - 8.05, h: page.head * s, fontSize: 11, color: 'FFFFFF', align: 'right', valign: 'middle', objectName: 'Details' });
     const { chart, view } = page;
     const index = indexOf(chart);
-    const picture = async (id: string, x: number, y: number, size: number) => {
+    const picture = async (id: string, x: number, y: number, size: number, ink: string) => {
       const name = index.nameOf(id);
       if (chart.person[id]) slide.addImage({ data: await face(id), x: x * s, y: y * s, w: size * s, h: size * s, altText: `${name}`, objectName: `${name}, picture` });
-      else slide.addShape('rect', { x: x * s, y: y * s, w: size * s, h: size * s, line: { color: hex(navy), width: 1, dashType: 'dash' }, objectName: `${name}, open` });
+      else slide.addShape('rect', { x: x * s, y: y * s, w: size * s, h: size * s, line: { color: hex(ink), width: 0.75, dashType: 'dash' }, objectName: `${name}, open` });
     };
     if (page.tree) {
       for (const spar of page.tree.spars)
@@ -52,14 +52,14 @@ export async function makeSlides(pages: PageDrawing[], title: string, face: (id:
             { text: `${index.titleOf(node.id)}${node.more ? ` (${node.more} more below)` : ''}`, options: { fontSize: pt(9.8 * z), color: hex(floor === 'white' ? slate : f.quiet) } }
           ],
           {
-            shape: 'rect', x: b.x * s, y: b.y * s, w: b.w * s, h: b.h * s, fontFace: config.fonts.slides, valign: 'middle', align: 'left', fit: 'shrink',
+            shape: 'rect', x: b.x * s, y: b.y * s, w: b.w * s, h: b.h * s, fontFace: config.fonts.slides, valign: 'middle', align: 'left', wrap: true, fit: 'shrink',
             // Left, right, bottom, top: the order this library writes them in.
             margin: [inset * 72, 2, 1, 1],
             fill: { color: hex(f.ground) }, line: { color: hex(floor === 'white' ? quiet : f.ground), width: 0.5 }, objectName: name
           }
         );
         const pad = 7 * z;
-        await picture(node.id, b.x + pad, b.y + pad, b.h - pad * 2);
+        await picture(node.id, b.x + pad, b.y + pad, b.h - pad * 2, f.ink);
       }
     }
     if (page.plan) {
@@ -69,14 +69,14 @@ export async function makeSlides(pages: PageDrawing[], title: string, face: (id:
         const x = room.x * view.k + view.x;
         const y = room.y * view.k + view.y;
         slide.addText(room.name, {
-          shape: 'rect', x: x * s, y: y * s, w: room.w * view.k * s, h: room.h * view.k * s, fill: { color: hex(f.ground) }, line: { color: hex(room.floor === 'navy' ? white : f.ground), width: 1 },
+          shape: 'rect', x: x * s, y: y * s, w: room.w * view.k * s, h: room.h * view.k * s, fill: { color: hex(f.ground) }, ...(room.floor === 'navy' && { line: { color: hex(white), width: 0.75 } }),
           fontFace: config.fonts.slides, fontSize: pt(Math.min(30, 25 * view.k) * 0.86), bold: true, color: hex(f.ink), align: 'left', valign: 'top', margin: [12 * view.k * s * 72, 4, 4, 9 * view.k * s * 72], objectName: `Room: ${room.name}`
         });
         for (const place of seats(room, view)) {
           if (place.spot.kind === 'left') continue;
           const id = place.spot.id;
           const at = faceOf(place);
-          await picture(id, at.x, at.y, at.size);
+          await picture(id, at.x, at.y, at.size, f.ink);
           const second = place.spot.kind === 'second';
           const seat = second ? (index.seatsOf.get(id) ?? []).find((item) => !item.main && chart.role[item.roleId]?.teamId === room.teamId) : undefined;
           const role = seat ? (chart.role[seat.roleId]?.title ?? '') : index.titleOf(id);

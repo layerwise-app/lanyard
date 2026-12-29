@@ -2,7 +2,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '~/components/ui/button';
 import { Input, Note } from '~/components/ui/field';
-import { ratioFor } from '~/draw/view';
 import { sayDay, sayTime, today } from '~/org/dates';
 import { type Sheet, compare, laySheet } from '~/org/sheet';
 import { listOf, plural } from '~/org/text';
@@ -105,7 +104,7 @@ export function SheetPage({ id }: { id: string }) {
       ) : (
         <div className='mt-5 grid gap-8 lg:grid-cols-[1fr_24rem]'>
           <div className='flex min-w-0 flex-col gap-8'>
-            <PlanPicture chart={laid.chart} before={space.chart} ratio={ratioFor(16, 10)} base={space.photoBase} label={`The plan with the sheet “${sheet.name}” on it`} className='border-2 border-navy bg-fog' />
+            <PlanPicture chart={laid.chart} before={space.chart} ratio={1.6} base={space.photoBase} label={`The plan with the sheet “${sheet.name}” on it`} className='border-2 border-navy bg-fog' />
             {own && online && space.canSheet ? <Share key={sheet.id} sheet={sheet} /> : null}
             {!online ? <Note>To share this sheet, save the chart online with a free account. Until then it stays in this browser.</Note> : null}
             {space.isAdmin ? (

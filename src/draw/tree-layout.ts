@@ -56,8 +56,9 @@ export function layoutTree(chart: Chart, options: TreeOptions = {}): TreeLayout 
     });
 
   /** `rows` upper levels always spread out. Below them a team hangs in 1
-   * column, or in several when 1 would be taller than `tallest`. */
-  const make = (rows: number, tallest: number): TreeLayout => {
+   * column, or in several when 1 would be taller than `tallest`. `pack`
+   * puts people of an upper level on top of each other too. */
+  const make = (rows: number, tallest: number, pack: boolean): TreeLayout => {
     const nodes: TreeNode[] = [];
     const spars: Spar[] = [];
     const height = (blocks: Block[]) => blocks.reduce((sum, b) => sum + b.h + gapY, -gapY);
@@ -113,10 +114,12 @@ export function layoutTree(chart: Chart, options: TreeOptions = {}): TreeLayout 
       }
       const heads = kids.filter((_, i) => index.reportsOf(reports[i]!).length > 0);
       const leaves = kids.filter((_, i) => index.reportsOf(reports[i]!).length === 0);
-      const parts = depth <= rows ? [...heads] : heads.length ? [columns(heads, inner)] : [];
+      // Only bare boxes may stack: a team under another would look like part of it.
+      const pile = pack && heads.every((b) => b.h === nodeH);
+      const parts = depth <= rows && !pile ? [...heads] : heads.length ? [columns(heads, inner)] : [];
       // Few enough people stand side by side, as on a slide.
-      if (depth <= rows && !heads.length && leaves.length < 7) parts.push(...leaves);
-      else if (leaves.length) parts.unshift(columns(leaves, depth <= rows && heads.length ? Math.max(...heads.map((b) => b.h)) : inner));
+      if (depth <= rows && !pile && !heads.length && leaves.length < 7) parts.push(...leaves);
+      else if (leaves.length) parts.unshift(columns(leaves, depth <= rows && !pile && heads.length ? Math.max(...heads.map((b) => b.h)) : inner));
       const w = parts.reduce((sum, b) => sum + b.w + gapX, -gapX);
       const width = Math.max(w, nodeW);
       const x0 = (width - w) / 2;
@@ -154,10 +157,11 @@ export function layoutTree(chart: Chart, options: TreeOptions = {}): TreeLayout 
   const total = roots.reduce((sum, root) => sum + index.below(root).size + 1, 0);
   const ideal = Math.sqrt((total * (nodeW + gapX) * (nodeH + gapY)) / target);
   for (let rows = Math.min(1, deepest - 1); rows <= Math.min(3, deepest); rows++)
-    for (const stretch of [0.8, 1, 1.2, 1.45, 1.75, 2.1, 2.6]) {
-      const layout = make(rows, Math.max(ideal * stretch, 3 * nodeH));
-      const scale = Math.min((target * 900) / layout.w, 900 / layout.h, 1);
-      const value = scale * (1 + 0.06 * rows);
+    for (const stretch of [0.55, 0.8, 1, 1.2, 1.45, 1.75, 2.1, 2.6])
+      for (const pack of [false, true]) {
+      const layout = make(rows, Math.max(ideal * stretch, 3 * nodeH), pack);
+      const scale = Math.min((target * 900) / layout.w, 900 / layout.h, 1.6);
+      const value = scale * (1 + 0.06 * rows) * (pack ? 0.88 : 1);
       if (value > score * 1.001) {
         score = value;
         best = layout;

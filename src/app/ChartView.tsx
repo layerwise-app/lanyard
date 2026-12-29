@@ -9,7 +9,7 @@ import { chain } from '~/org/chain';
 import { sayDay, today } from '~/org/dates';
 import { type Op, defaultBoss } from '~/org/ops';
 import { indexOf } from '~/org/query';
-import { compare, laySheet } from '~/org/sheet';
+import { laySheet, movedOn } from '~/org/sheet';
 import { plural } from '~/org/text';
 import type { Chart } from '~/org/types';
 import { type CanvasHandle, ChartCanvas } from './ChartCanvas';
@@ -45,17 +45,7 @@ export function ChartView({ search = {}, embedded, children, examples }: { searc
   const base = past ?? space.chart;
   const laid = useMemo(() => (sheet && !past ? laySheet(base, sheet.moves) : null), [sheet, base, past]);
   const chart = laid?.chart ?? base;
-  const { moved, left } = useMemo(() => {
-    if (!laid) return { moved: undefined, left: undefined };
-    const diff = compare(base, laid.chart);
-    const was = indexOf(base);
-    const gone = new Map<string, string[]>();
-    for (const { id } of diff.teams) {
-      const team = was.teamOf(id)?.id;
-      if (team && laid.chart.team[team]) gone.set(team, [...(gone.get(team) ?? []), id]);
-    }
-    return { moved: new Set([...diff.teams, ...diff.bosses].map((item) => item.id)), left: gone };
-  }, [laid, base]);
+  const { moved, left } = useMemo(() => (laid ? movedOn(base, laid.chart) : { moved: undefined, left: undefined }), [laid, base]);
 
   const team = chart.team[chosen] ? chosen : '';
   const person = team ? '' : chosen;

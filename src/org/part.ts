@@ -2,12 +2,18 @@ import { indexOf } from './query';
 import type { Chart } from './types';
 
 /** 1 team and everything in it, as a chart of its own. */
-export function partOf(chart: Chart, teamId: string): Chart {
+export const partOf = (chart: Chart, teamId: string): Chart =>
+  chart.team[teamId] ? withTeams(chart, new Set(indexOf(chart).teamsBelow(teamId))) : chart;
+
+/** Only these teams. They keep the floor colors they have on the whole plan. */
+export function withTeams(chart: Chart, inside: Set<string>): Chart {
   const index = indexOf(chart);
-  if (!chart.team[teamId]) return chart;
-  const inside = new Set(index.teamsBelow(teamId));
   const out: Chart = { ...chart, person: {}, team: {}, role: {}, seat: {}, job: {}, line: {} };
-  for (const id of inside) out.team[id] = id === teamId ? { ...chart.team[id]!, parentId: '' } : chart.team[id]!;
+  for (const id of inside) {
+    const team = chart.team[id]!;
+    const floor = [...index.teamPath(id)].reverse().find((item) => item.floor)?.floor ?? '';
+    out.team[id] = { ...team, floor, parentId: inside.has(team.parentId) ? team.parentId : '' };
+  }
   for (const role of Object.values(chart.role)) if (inside.has(role.teamId)) out.role[role.id] = role;
   for (const seat of Object.values(chart.seat)) {
     if (!out.role[seat.roleId]) continue;

@@ -3,6 +3,7 @@ import type * as React from 'react';
 import { CanvasPainter, Pictures, loadFonts } from '~/draw/canvas';
 import { type Placed, type PlanState, type View, drawPlan, faceCenter, plate, toScreen } from '~/draw/plan';
 import { type Box, type PlanLayout, type Room, layoutPlan } from '~/draw/plan-layout';
+import { measure } from '~/draw/text';
 import { drawTree, nodeBox } from '~/draw/tree';
 import { layoutTree } from '~/draw/tree-layout';
 import { fitPlan, fitTree, ratioFor } from '~/draw/view';
@@ -174,7 +175,7 @@ export function ChartCanvas(props: Props) {
       }
     }
     const text = `${drag.kind === 'person' ? nameOf(drag.id) : (now.team[drag.id]?.name ?? '')}${target ? ` → ${target}` : ''}`;
-    painter.rect(x + 40, y - 14, text.length * 8.6 + 20, 28, { fill: '#cf2318' });
+    painter.rect(x + 40, y - 14, measure(text, 'strong', 14) + 20, 28, { fill: '#cf2318' });
     painter.text(text, x + 50, y + 5, 'strong', 14, '#ffffff');
   }
 

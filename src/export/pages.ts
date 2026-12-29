@@ -7,7 +7,7 @@ import { drawTree } from '~/draw/tree';
 import { type TreeLayout, layoutTree } from '~/draw/tree-layout';
 import { fitPlan } from '~/draw/view';
 import { indexOf } from '~/org/query';
-import { partOf, peopleIn } from '~/org/part';
+import { partOf, peopleIn, withTeams } from '~/org/part';
 import { plural } from '~/org/text';
 import { type Chart, companyOf } from '~/org/types';
 
@@ -64,33 +64,54 @@ const count = (chart: Chart) => {
   return `${plural(Object.keys(chart.person).length, 'person', 'people')}, ${plural(Object.keys(chart.team).length, 'team')}${jobs ? `, ${plural(jobs, 'open job')}` : ''}`;
 };
 
-/** The whole plan first, then 1 page for each department. Departments that
- * are too big for a page are followed by a page for each of their teams. */
+/** The whole plan first, then 1 page for each department. A department that
+ * is too big for a page gets several, with whole teams on each. */
 function splitPlan(whole: Sheet): Sheet[] {
   const { chart } = whole;
   const index = indexOf(chart);
   const out = [whole];
-  const add = (parent: string) => {
-    let kids = index.children.get(parent) ?? [];
-    if (!parent && kids.length === 1) kids = index.children.get(kids[0]!.id) ?? [];
-    for (const team of kids) {
-      const n = peopleIn(chart, team.id);
-      if (!n) continue;
-      const path = index.teamPath(team.id).slice(0, -1).map((item) => item.name);
-      const part = partOf(chart, team.id);
-      out.push({ title: team.name, sub: `${path.length ? `Part of ${path.at(-1)}. ` : ''}${count(part)}`, chart: part });
-      if (n > perPage) add(team.id);
+  const own = (id: string) => (index.teamSeats.get(id)?.length ?? 0) + (index.teamJobs.get(id)?.length ?? 0);
+  const add = (id: string) => {
+    const total = peopleIn(chart, id);
+    if (!total) return;
+    const team = chart.team[id]!;
+    const kids = index.children.get(id) ?? [];
+    const above = chart.team[team.parentId]?.name;
+    const page = (inside: string[], title: string) => {
+      const part = withTeams(chart, new Set(inside));
+      out.push({ title, sub: `${above ? `Part of ${above}. ` : ''}${count(part)}`, chart: part });
+    };
+    if (total <= perPage || !kids.length) return page(index.teamsBelow(id), team.name);
+    // Fill pages with whole teams, in order. The department's own room first.
+    const groups: { teams: string[]; n: number }[] = [{ teams: [id], n: own(id) }];
+    const alone: string[] = [];
+    for (const kid of kids) {
+      const n = peopleIn(chart, kid.id);
+      if (n > perPage) alone.push(kid.id);
+      else {
+        let group = groups.at(-1)!;
+        if (group.n + n > perPage) groups.push((group = { teams: [], n: 0 }));
+        group.teams.push(...index.teamsBelow(kid.id));
+        group.n += n;
+      }
     }
+    const pages = groups.filter((group) => group.n);
+    pages.forEach((group, i) => page(group.teams, pages.length > 1 ? `${team.name}, part ${i + 1}` : team.name));
+    alone.forEach(add);
   };
-  if (Object.keys(chart.person).length + Object.keys(chart.job).length > 12) add('');
+  let tops = index.children.get('') ?? [];
+  if (tops.length === 1) tops = index.children.get(tops[0]!.id) ?? [];
+  if (Object.keys(chart.person).length + Object.keys(chart.job).length > 12) for (const team of tops) add(team.id);
   return out;
 }
 
-/** The top levels first. Everyone whose people didn't fit gets a page. */
+/** The top levels first, then a page for each branch that didn't fit, starting
+ * as high up as 1 page can hold. */
 function splitTree(whole: Sheet): Sheet[] {
   const { chart } = whole;
   const index = indexOf(chart);
   const out: Sheet[] = [];
+  const pageOf = (id: string): Sheet => ({ title: index.nameOf(id), sub: `${index.titleOf(id)}. ${plural(index.below(id).size, 'person', 'people')} below`, chart, root: id });
   const add = (roots: string[], sheet: Sheet) => {
     const levels: string[][] = [roots];
     while (levels.at(-1)!.length && levels.length < 60) levels.push(levels.at(-1)!.flatMap((id) => index.reportsOf(id)));
@@ -100,11 +121,15 @@ function splitTree(whole: Sheet): Sheet[] {
     while (depth < levels.length && sum + levels[depth]!.length <= perPage) sum += levels[depth++]!.length;
     if (depth >= levels.length) return void out.push(sheet);
     out.push({ ...sheet, levels: depth });
-    for (const id of levels[depth - 1]!) {
-      if (!index.reportsOf(id).length) continue;
-      const below = index.below(id).size;
-      add([id], { title: index.nameOf(id), sub: `${index.titleOf(id)}. ${plural(below, 'person', 'people')} below`, chart, root: id });
-    }
+    const shown = new Set(levels.slice(0, depth).flat());
+    const cover = (id: string) => {
+      const below = index.below(id);
+      if ([...below].every((item) => shown.has(item))) return;
+      if (below.size < perPage) out.push(pageOf(id));
+      else if (index.reportsOf(id).every((item) => shown.has(item))) index.reportsOf(id).forEach(cover);
+      else add([id], pageOf(id));
+    };
+    for (const root of roots) index.reportsOf(root).forEach(cover);
   };
   add(index.roots, whole);
   return out;
@@ -127,7 +152,7 @@ function lay(sheet: Sheet, { mode, aspect, note }: Wanted, number: string): Page
     if (plan) view = fitPlan(plan, w, h, margin);
     else if (tree) {
       const k = Math.min((w - margin * 2) / tree.w, (h - margin * 2) / tree.h, 1.7);
-      view = { k, x: (w - tree.w * k) / 2, y: margin + Math.max(0, (h - margin * 2 - tree.h * k) * 0.35) };
+      view = { k, x: (w - tree.w * k) / 2, y: margin + Math.max(0, (h - margin * 2 - tree.h * k) * 0.3) };
     }
     if (view.k >= target * 0.995) break;
     w *= target / view.k;

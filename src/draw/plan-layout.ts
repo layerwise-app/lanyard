@@ -111,6 +111,8 @@ export function layoutPlan(chart: Chart, ratio: number, left?: Map<string, strin
   const shape = tall ? Math.max(0.42, Math.min(ratio, 0.95)) : Math.min(Math.max(ratio, 1), 3);
   for (let round = 0; ; round++) {
     const depts = deptTeams.map((team) => nodeFor(team.id));
+    // With 1 department, its teams tell the floors apart instead.
+    const lone = depts.length === 1;
     const total = depts.reduce((sum, node) => sum + node.weight, 0);
     const bridgeArea = bridge ? need(bridge.id) : 0;
     const lane = depts.length > 1 ? 44 : 0;
@@ -178,7 +180,7 @@ export function layoutPlan(chart: Chart, ratio: number, left?: Map<string, strin
         const own: Piece[] = node.own
           ? [{ weight: need(node.id), draw: (b) => place(node, b, dept, chart.team[node.id]!.floor || floor, door) }]
           : [];
-        split([...own, ...node.kids.map((kid) => block(kid, dept, floor, door))], inner);
+        split([...own, ...node.kids.map((kid, i) => block(kid, dept, lone && top ? chart.team[kid.id]!.floor || cycle[(i + 1) % cycle.length]! : floor, door))], inner);
       }
     });
 
