@@ -1,0 +1,26 @@
+ID,Name,Part of,Lead,Floor color,Lead filling in since,About
+bridge,The Bridge,,ruth,red,,Where the company is steered from.
+marine,Marine Operations,The Bridge,marcus,white,,"6 boats, their crews, and the people who send them out."
+dispatch,Dispatch,Marine Operations,bettina,,,Knows where every boat is right now.
+nettie,MV Nettie,Marine Operations,tobias,,,"Our biggest boat: 64 cars, Astoria to Warrenton."
+heron,MV Heron,Marine Operations,amara,,,"48 cars, Astoria to Cathlamet."
+alder,MV Alder,Marine Operations,callum,,,"36 cars and freight, upriver to Knappa."
+tansy,MV Tansy,Marine Operations,yusuf,,,"48 cars, the late sailings."
+secondwind,MV Second Wind,Marine Operations,tomas,,,"Our newest boat, half diesel and half battery."
+littleida,MV Little Ida,Marine Operations,solveig,,,"12 cars, charters, and weddings."
+reserve,Deck Reserve,Marine Operations,hollis,,,Seasonal deckhands who go wherever the crowds are.
+terminals,Terminals,The Bridge,carla,yellow,,"4 docks, their buildings, and their signs."
+astoria,Astoria Terminal,Terminals,bernard,,,"Our busiest dock, open until the last boat."
+warrenton,Warrenton Landing,Terminals,renata,,,"Commuters, farm equipment, and boat trailers."
+knappa,Knappa Landing,Terminals,renata,,2026-03-09,A small dock upriver.
+cathlamet,Cathlamet Landing,Terminals,judith,,,The Washington side.
+yard,Repair Yard,The Bridge,harlan,navy,,Every boat comes here once a year.
+engines,Engine Shop,Repair Yard,bruna,,,"Rebuilds, leaks, and boats that won’t start."
+hull,Hull and Paint,Repair Yard,santiago,,,"Steel, wood, aluminum, and the paint on top."
+radar,Electrical and Radar,Repair Yard,keiko,,,"Radar, radios, lights, and wiring."
+parts,Parts Store,Repair Yard,nadine,,,"41,000 bolts, give or take."
+office,Administration,The Bridge,eleanor,white,,"Money, people, tickets, and computers."
+desk,Customer Desk,Administration,naomi,,,"Refunds, complaints, lost property, and the phone."
+accounts,Accounts,Administration,vincent,,,"Pay, bills, and what a sailing costs."
+people,People and Safety,Administration,adaeze,,,"Hiring, leave, and coming home in 1 piece."
+systems,Schedules and Systems,Administration,sefa,,,The sailing schedule and the machines behind it.

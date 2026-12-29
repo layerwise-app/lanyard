@@ -1,0 +1,1 @@
+ALTER TABLE `sheet` ADD `planned_by` text DEFAULT '' NOT NULL;

@@ -21,3 +21,6 @@ dist
 
 # Code of an app being moved into this project; reference only
 /migration-source/
+
+# Scratch files
+/.local/
