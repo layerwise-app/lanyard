@@ -21,6 +21,7 @@ import { compare, laySheet, sheetOps } from '~/org/sheet';
 import { cleanText } from '~/org/text';
 import { type Change, type Chart, emptyChart } from '~/org/types';
 import { sample } from '~/sample';
+import { config } from '~/lanyard.config';
 import { randomCompany } from './random';
 
 const { chart: tolliver } = sample('2026-12-29');
@@ -335,6 +336,7 @@ describe('drawing', () => {
   });
   it('uses the colors and fonts from the config file', () => {
     const css = readFileSync('src/styles/design-system.css', 'utf8').toLowerCase();
-    expect(css).toContain('--navy: #0b1f3f');
+    for (const [name, color] of Object.entries(config.colors)) expect(css).toContain(`--${name}: ${color};`);
+    for (const font of [config.fonts.display, config.fonts.body]) expect(css).toContain(`'${font.toLowerCase()}'`);
   });
 });

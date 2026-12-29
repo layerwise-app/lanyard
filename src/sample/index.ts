@@ -182,6 +182,7 @@ function history(chart: Chart, now: string): Change[] {
   const newcomers = Object.values(chart.person)
     .filter((person) => person.start >= '2026-01-05')
     .sort((a, b) => a.start.localeCompare(b.start));
+  const yet = new Set(newcomers.map((person) => person.id));
   for (const person of newcomers) {
     const patches: Patch[] = [...born('person', person.id)];
     for (const seat of Object.values(chart.seat)) {
@@ -195,7 +196,12 @@ function history(chart: Chart, now: string): Change[] {
       }
       patches.push(...born('seat', seat.id));
     }
-    patches.push(...born('line', `line-${person.id}`), ...born('line', `dotted-${person.id}`));
+    // Lines need both ends: those to a later newcomer are drawn on that day.
+    yet.delete(person.id);
+    for (const line of Object.values(chart.line))
+      if ((line.from === person.id || line.to === person.id) && !yet.has(line.from) && !yet.has(line.to)) patches.push(...born('line', line.id));
+    for (const team of Object.values(chart.team))
+      if (team.leadId === person.id) patches.push({ t: 'team', id: team.id, b: { leadId: '' }, a: { leadId: person.id } });
     event(`joined-${person.id}`, person.start, 'Clementine Roux', `Added ${person.name} to ${chart.team[chart.role[chart.seat[`seat-${person.id}`]!.roleId]!.teamId]!.name}`, patches);
   }
   if (chart.team.knappa && chart.person.renata && chart.job['job-knappa']) {
