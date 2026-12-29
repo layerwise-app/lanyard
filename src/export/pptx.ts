@@ -1,8 +1,8 @@
 import PptxGenJS from 'pptxgenjs';
 import type { Painter, Pen, Segment } from '~/draw/painter';
 import { drawShip, faceOf, floors, seats, tagOf } from '~/draw/plan';
-import { nodeBox } from '~/draw/tree';
-import { nodeW } from '~/draw/tree-layout';
+import { nodeBox, nodeText } from '~/draw/tree';
+import { nodeH, nodeW } from '~/draw/tree-layout';
 import { config } from '~/lanyard.config';
 import { indexOf } from '~/org/query';
 import type { PageDrawing } from './pages';
@@ -46,11 +46,13 @@ export async function makeSlides(pages: PageDrawing[], title: string, face: (id:
         const f = floors[floor];
         const name = chart.person[node.id]?.name ?? 'Open job';
         const inset = (b.h + 2 * z) * s;
+        const lines = nodeText(name, index.titleOf(node.id), nodeW - (nodeH - 14) - 21, node.more ? `${node.more} more below` : '');
         slide.addText(
-          [
-            { text: name, options: { bold: true, fontSize: pt(11.5 * z), color: hex(f.ink), breakLine: true } },
-            { text: `${index.titleOf(node.id)}${node.more ? ` (${node.more} more below)` : ''}`, options: { fontSize: pt(9.8 * z), color: hex(floor === 'white' ? slate : f.quiet) } }
-          ],
+          // The same line breaks as on screen; Arial is narrower than the names' font.
+          lines.map((item, i) => ({
+            text: item.text,
+            options: { bold: item.face !== 'body', fontSize: pt(item.size * z * 0.94), color: hex(item.face === 'body' ? (floor === 'white' ? slate : f.quiet) : f.ink), breakLine: i < lines.length - 1 }
+          })),
           {
             shape: 'rect', x: b.x * s, y: b.y * s, w: b.w * s, h: b.h * s, fontFace: config.fonts.slides, valign: 'middle', align: 'left', wrap: true, fit: 'shrink',
             // Left, right, bottom, top: the order this library writes them in.

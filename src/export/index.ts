@@ -46,7 +46,7 @@ export const fileName = (wish: Pick<ExportWish, 'name' | 'mode' | 'format'>): st
 export async function makeFile(wish: ExportWish): Promise<{ blob: Blob; name: string }> {
   const { chart, format } = wish;
   const name = fileName(wish);
-  if (format === 'csv') return { blob: new Blob(['\ufeff', chartCsv(chart, wish.teamId)], { type: 'text/csv;charset=utf-8' }), name: `${name}.csv` };
+  if (format === 'csv') return { blob: new Blob([chartCsv(chart, wish.teamId)], { type: 'text/csv;charset=utf-8' }), name: `${name}.csv` };
   await loadFonts();
   const pages = pagesFor(wish);
   const pictures = new Pictures(() => undefined, wish.photoBase);
