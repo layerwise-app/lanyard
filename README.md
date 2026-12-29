@@ -2,13 +2,13 @@
 
 # Lanyard
 
-An org chart and people directory drawn like a ship's deck plan, for companies
-that have outgrown "just ask Priya". Paste a list from a spreadsheet and get a
+An org chart and people directory drawn like a ship’s deck plan, for companies
+that have outgrown “just ask Priya”. Paste a list from a spreadsheet and get a
 chart in 1 minute. Every team is a room with walls, as big as the team.
 
 - **Deck plan and tree.** See the whole company on 1 screen, zoom in until a
   room opens to its people, or press T for a classic tree.
-- **Who do I ask?** Type "refund" and the plan goes dark except for the people
+- **Who do I ask?** Type “refund” and the plan goes dark except for the people
   who answer, each with the reason. It works with rules, not AI.
 - **What if.** Move people and teams on a transparent sheet, see what would
   change, then share it, make it real on a date, or throw it away.
@@ -40,15 +40,15 @@ slides, and emails follow it. The same colors for CSS are in
 Tolliver Ferries is 3 spreadsheets in `src/sample/`. Open them in any
 spreadsheet app and save them as CSV (UTF-8), or edit them as text. The
 landing page, the plan, the tree, the directory, search, and the exports all
-read them. If a file has a mistake, such as a team that doesn't exist, `pnpm
+read them. If a file has a mistake, such as a team that doesn’t exist, `pnpm
 test` names the row.
 
-Then open Settings in the sample and click "Reset the sample": a browser that
+Then open Settings in the sample and click “Reset the sample”: a browser that
 already moved somebody keeps its own copy until then.
 
 ### Replace a person
 
-In `people.csv`, change the person's row. Keep the `ID`, because other rows
+In `people.csv`, change the person’s row. Keep the `ID`, because other rows
 point to it.
 
 | Column | What it holds |
@@ -65,7 +65,7 @@ point to it.
 | Start date | `2024-05-14`, or `month-04` for the 4th of this month |
 | Birthday | Month and day: `05-15` |
 | On leave until, Covered by | A date or `today+40`, and the ID of the person who covers |
-| Ask me about | What they answer, separated by semicolons. "Who do I ask?" reads this |
+| Ask me about | What they answer, separated by semicolons. “Who do I ask?” reads this |
 | Job in their own words | 1 or 2 sentences |
 
 For a new portrait, save a square picture as `public/portraits/<id>-96.webp`,
@@ -93,12 +93,12 @@ Each row of `open-jobs.csv` holds a place in the plan until somebody takes it.
 - `src/draw/`: lays out and draws the plan and the tree, on screen and in files.
 - `src/export/`: PDF, PNG, SVG, PowerPoint, and CSV.
 - `src/app/`: the pages.
-- `src/server/`: every action, in 1 object. Each checks the person's role and
+- `src/server/`: every action, in 1 object. Each checks the person’s role and
   removes what they may not see before anything leaves the server.
-- `src/db/schema.ts`: the tables. `drizzle/` is generated; don't edit it.
+- `src/db/schema.ts`: the tables. `drizzle/` is generated; don’t edit it.
 - `tests/`: the rules above, run against a real SQLite database.
 
-Email is counted in the database and stops at 80 a day. When an email can't go
+Email is counted in the database and stops at 80 a day. When an email can’t go
 out, the action is saved anyway and the page shows the link to pass on. A sheet
 planned for a day becomes real the next time somebody opens the chart on or
 after that day; there are no scheduled tasks.
@@ -108,7 +108,7 @@ after that day; there are no scheduled tasks.
 [Special Gothic and Special Gothic Expanded](https://github.com/AlistairMcCready/Special-Gothic)
 by Alistair McCready, under the SIL Open Font License 1.1. The files and the
 license are in `public/fonts/`. PowerPoint files use Arial, because most
-computers don't have these fonts.
+computers don’t have these fonts.
 
 ## Portraits
 
@@ -120,7 +120,7 @@ WebP in `public/portraits/`.
 Licenses: [CC0](https://creativecommons.org/publicdomain/zero/1.0/),
 [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), and the
 [Burst license](https://www.shopify.com/stock-photos/licenses/shopify-some-rights-reserved),
-which doesn't allow selling the photos or using them for another photo service.
+which doesn’t allow selling the photos or using them for another photo service.
 
 | File | Used for | Source | Author | License |
 | --- | --- | --- | --- | --- |

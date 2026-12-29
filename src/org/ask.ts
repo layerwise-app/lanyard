@@ -1,5 +1,5 @@
 import { sameWords, smallWords } from './ask-words';
-import { sayDay } from './dates';
+import { sayDay, today } from './dates';
 import { indexOf } from './query';
 import { distance, fold, words } from './text';
 import type { Chart } from './types';
@@ -70,7 +70,7 @@ function fieldsOf(chart: Chart) {
 
 /** Rules, not AI: it looks for the asked words, their endings, small typos, and
  * the word list in ask-words.ts in what people wrote about themselves. */
-export function ask(chart: Chart, question: string, limit = 8): Answer[] {
+export function ask(chart: Chart, question: string, limit = 8, day = today(Intl.DateTimeFormat().resolvedOptions().timeZone)): Answer[] {
   const asked = [...new Set(words(question).filter((w) => !smallWords.has(w)).map(root))];
   if (!asked.length || fold(question).length < 2) return [];
   const people = fieldsOf(chart);
@@ -140,22 +140,42 @@ export function ask(chart: Chart, question: string, limit = 8): Answer[] {
   const best = found[0]?.score ?? 0;
   const answers = found.filter((item) => item.score >= best * 0.45).slice(0, limit);
 
-  // Someone on leave still answers, and so does the person covering for them.
+  // People who are here today come first. Whoever covers takes the place of
+  // the person on leave, who stays in the list, below, with the day they return.
   const index = indexOf(chart);
-  for (const answer of answers.slice()) {
-    const leave = chart.person[answer.id]?.leave;
-    if (!leave) continue;
-    const back = leave.until ? ` until ${sayDay(leave.until)}` : '';
-    answer.reason += ` On leave${back}.`;
-    if (leave.cover && chart.person[leave.cover] && !answers.some((a) => a.id === leave.cover))
-      answers.splice(answers.indexOf(answer) + 1, 0, {
-        id: leave.cover,
-        score: answer.score * 0.99,
-        reason: `Covers for ${index.nameOf(answer.id)}, who is on leave${back}.`,
-        quote: ''
-      });
+  const away = (id: string) => {
+    const leave = chart.person[id]?.leave;
+    return leave && (!leave.until || leave.until > day) ? leave : null;
+  };
+  const here: Answer[] = [];
+  const gone: Answer[] = [];
+  const put = (answer: Answer) => {
+    const known = here.find((item) => item.id === answer.id);
+    if (!known) return here.push(answer);
+    known.reason += ` ${answer.reason}`;
+  };
+  const own = new Map(answers.map((answer) => [answer.id, answer]));
+  for (const answer of answers) {
+    const leave = away(answer.id);
+    if (!leave) {
+      if (!here.some((item) => item.id === answer.id)) here.push(answer);
+      continue;
+    }
+    gone.push({ ...answer, reason: `${answer.reason} On leave${leave.until ? `, back on ${sayDay(leave.until)}` : ''}.` });
+    // Covering can be passed on when that person is away too.
+    const asked = new Set([answer.id]);
+    let cover = leave.cover;
+    while (cover && chart.person[cover] && away(cover) && !asked.has(cover)) {
+      asked.add(cover);
+      cover = away(cover)!.cover;
+    }
+    if (!chart.person[cover] || away(cover)) continue;
+    const reason = `Covers for ${index.nameOf(answer.id)}, who is on leave${leave.until ? ` until ${sayDay(leave.until)}` : ''}.`;
+    const mine = own.get(cover);
+    if (mine && !here.includes(mine)) here.push(mine);
+    put({ id: cover, score: answer.score, reason, quote: '' });
   }
-  return answers;
+  return [...here, ...gone];
 }
 
 /** Keeps the sentence of a long text that holds the asked words. */

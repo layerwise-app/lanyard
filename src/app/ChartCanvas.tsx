@@ -6,7 +6,7 @@ import { type Box, type PlanLayout, type Room, layoutPlan } from '~/draw/plan-la
 import { measure } from '~/draw/text';
 import { drawTree, nodeBox } from '~/draw/tree';
 import { layoutTree } from '~/draw/tree-layout';
-import { fitPlan, fitTree, ratioFor } from '~/draw/view';
+import { fitPlan, fitTree, frame, ratioFor } from '~/draw/view';
 import { indexOf } from '~/org/query';
 import type { Chart } from '~/org/types';
 
@@ -93,7 +93,7 @@ export function ChartCanvas(props: Props) {
   const ask = useRef(() => {});
   ask.current = () => {
     const l = live.current;
-    if (!l.asked) l.asked = requestAnimationFrame(frame);
+    if (!l.asked) l.asked = requestAnimationFrame(tick);
   };
   const draw = () => ask.current();
 
@@ -107,7 +107,7 @@ export function ChartCanvas(props: Props) {
     draw();
   };
 
-  function frame(time: number) {
+  function tick(time: number) {
     const l = live.current;
     l.asked = 0;
     for (const [name, tween] of l.tweens) {
@@ -145,7 +145,9 @@ export function ChartCanvas(props: Props) {
       sheet: l.sheet,
       target: drag?.target,
       lifted: drag?.kind === 'person' ? drag.id : undefined,
-      screen: now.size
+      screen: now.size,
+      // The zoom buttons stand in a column until the panel moves to the side.
+      avoid: window.innerWidth < 1024 ? { x: now.size.w - 60, y: 0, w: 60, h: 142 } : { x: now.size.w - 146, y: 0, w: 146, h: 62 }
     };
     if (now.mode === 'tree' && now.tree) {
       drawTree(painter, now.chart, now.tree, l.view, state);
@@ -373,17 +375,12 @@ export function ChartCanvas(props: Props) {
   };
   /** Brings several people into view together. */
   const frameAll = (ids: string[]) => {
-    const l = live.current;
-    const { w, h } = latest.current.size;
-    const boxes = ids.map(spotBox).filter((b): b is Box => Boolean(b));
-    if (!boxes.length) return;
-    const x1 = (Math.min(...boxes.map((b) => b.x)) - l.view.x) / l.view.k;
-    const y1 = (Math.min(...boxes.map((b) => b.y)) - l.view.y) / l.view.k;
-    const x2 = (Math.max(...boxes.map((b) => b.x + b.w)) - l.view.x) / l.view.k;
-    const y2 = (Math.max(...boxes.map((b) => b.y + b.h)) - l.view.y) / l.view.k;
-    const k = Math.max(fitView().k, Math.min(1.1, (w - 90) / (x2 - x1), (h - 70) / (y2 - y1)));
-    l.fitted = false;
-    go({ k, x: w / 2 - ((x1 + x2) / 2) * k, y: h / 2 - ((y1 + y2) / 2) * k });
+    const { plan, tree, mode, size } = latest.current;
+    const drawing = mode === 'tree' ? tree : plan;
+    const to = drawing && frame(drawing, ids, size.w, size.h, fitView().k * 0.8);
+    if (!to) return;
+    live.current.fitted = false;
+    go(to);
   };
   const fit = () => {
     live.current.fitted = true;

@@ -43,7 +43,7 @@ const on = (color: string, shapes: Point[][]): [string, Point[]][] => shapes.map
 /** 1 flag per letter, after the international code flags. The marks stay out of
  * the way of the letters, so that 2 initials can be read at 24 px. */
 const patterns: Record<string, Pattern> = {
-  A: { ground: white, marks: on(navy, [[[0.5, 0], [1, 0], [0.9, 0.5], [1, 1], [0.5, 1]]]), ink: navy, halves: white, size: 0.42 },
+  A: { ground: white, marks: on(navy, [[[0.45, 0], [1, 0], [0.9, 0.5], [1, 1], [0.45, 1]]]), ink: navy, halves: white, size: 0.42 },
   B: { ground: white, marks: on(red, [[[0, 0], [1, 0], [0.9, 0.5], [1, 1], [0, 1]]]), ink: white, size: 0.43 },
   C: { ground: white, marks: [...on(navy, [box(0, 0, 1, 0.14), box(0, 0.86, 1, 0.14)]), ...on(red, [box(0, 0.22, 1, 0.07), box(0, 0.71, 1, 0.07)])], ink: navy, size: 0.45 },
   D: { ground: yellow, marks: on(navy, [box(0, 0.2, 1, 0.6)]), ink: yellow },
@@ -84,17 +84,20 @@ export function drawFlag(p: Painter, name: string, x: number, y: number, size: n
   });
   let font = size * (flag.size ?? 0.46);
   const middle = y + size * (flag.middle ?? 0.5);
-  if (flag.halves && letters.length > 1) {
+  // Swallowtails: the letters end well before the notch, which starts at 0.9.
+  const tail = first === 'A' || first === 'B';
+  if (flag.halves) {
     const widest = Math.max(...letters.map((letter) => measure(letter, 'display', font)));
-    if (widest > size * 0.42) font *= (size * 0.42) / widest;
+    const room = size * (tail ? 0.33 : 0.42);
+    if (widest > room) font *= room / widest;
     const base = middle + font * 0.355;
-    p.text(letters[0]!, x + size * 0.26, base, 'display', font, flag.ink, 'center');
-    p.text(letters[1]!, x + size * (first === 'A' ? 0.71 : 0.74), base, 'display', font, flag.halves, 'center');
+    p.text(letters[0]!, x + size * (tail ? 0.235 : 0.26), base, 'display', font, flag.ink, 'center');
+    if (letters[1]) p.text(letters[1], x + size * (tail ? 0.645 : 0.74), base, 'display', font, flag.halves, 'center');
     return;
   }
   const text = letters.join('');
   const width = measure(text, 'display', font);
-  const max = size * (first === 'I' || first === 'F' || first === 'W' ? 0.68 : first === 'P' || first === 'G' || first === 'S' ? 0.7 : 0.82);
+  const max = size * (tail ? 0.7 : first === 'I' || first === 'F' || first === 'W' ? 0.68 : first === 'P' || first === 'G' || first === 'S' ? 0.7 : 0.82);
   if (width > max) font *= max / width;
-  p.text(text, x + size * (first === 'B' ? 0.47 : 0.5), middle + font * 0.355, 'display', font, flag.ink, 'center');
+  p.text(text, x + size * (tail ? 0.445 : 0.5), middle + font * 0.355, 'display', font, flag.ink, 'center');
 }

@@ -85,10 +85,10 @@ export async function makeSlides(pages: PageDrawing[], title: string, face: (id:
           const tag = tagOf(chart, index, place.spot);
           slide.addText(
             [
-              { text: chart.person[id]?.name ?? 'Open job', options: { bold: true, fontSize: pt(11), breakLine: true } },
-              { text: `${role}${tag && chart.person[id] ? ` (${tag})` : ''}`, options: { fontSize: pt(9.8), color: hex(f.quiet) } }
+              { text: chart.person[id]?.name ?? role, options: { bold: true, fontSize: pt(11), breakLine: true } },
+              { text: chart.person[id] ? `${role}${tag ? ` (${tag})` : ''}` : 'Open job', options: { fontSize: pt(9.8), color: hex(f.quiet) } }
             ],
-            { ...font, x: at.x * s, y: (at.y + at.size + 3) * s, w: (place.w * 0.97) * s, h: Math.max(0.1, (place.h - at.size - 3) * s), color: hex(f.ink), valign: 'top', align: 'left', fit: 'shrink', objectName: chart.person[id]?.name ?? `Open: ${role}` }
+            { ...font, x: at.x * s, y: (at.y + at.size + 6) * s, w: (place.w * 0.97) * s, h: Math.max(0.1, (place.h - at.size - 6) * s), color: hex(f.ink), valign: 'top', align: 'left', fit: 'shrink', objectName: chart.person[id]?.name ?? `Open: ${role}` }
           );
         }
       }

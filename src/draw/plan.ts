@@ -5,7 +5,7 @@ import { firstName, plural } from '~/org/text';
 import type { Chart, Floor } from '~/org/types';
 import { drawFlag } from './flag';
 import { type Painter, type Point, type Segment } from './painter';
-import { type Box, type PlanLayout, type Room, type Spot, cellH, cellW, doorSpace } from './plan-layout';
+import { type Box, type PlanLayout, type Room, type Spot, cellH, cellW } from './plan-layout';
 import { fit, measure, wrap } from './text';
 
 const { navy, white, yellow, red, slate, line } = config.colors;
@@ -41,10 +41,13 @@ export type PlanState = {
   photoBase?: string;
   /** Skip what isn't on screen. */
   screen?: { w: number; h: number };
+  /** Buttons lie over this corner, so no name goes there. */
+  avoid?: Box;
   still?: boolean;
 };
 
-export type Placed = Box & { spot: Spot; room: Room };
+/** `step` is the distance to the next place in the row. */
+export type Placed = Box & { spot: Spot; room: Room; step: number };
 
 export const toScreen = (box: Box, view: View): Box => ({
   x: box.x * view.k + view.x,
@@ -63,7 +66,8 @@ export function plate(room: Pick<Room, 'name' | 'door'>, w: number, h: number, k
   if (out) return out;
   out = { lines: [], size: 0, face: 'display', h: 0, cut: true };
   const big = Math.min(30, Math.max(11, 25 * k));
-  const inner = w - Math.min(24, Math.max(7, 24 * k)) - (room.door === 'top' && 34 * k >= 5 ? doorSpace * k : 0);
+  // Clear of the right wall, or of a door in the top wall.
+  const inner = w - 12 * k - (room.door === 'top' && doorSize * k >= 5 ? (doorSize + 14) * k + 4 : Math.min(12, Math.max(3, 12 * k)));
   const tries: ['display' | 'strong', number][] = [
     ['display', big], ['display', big * 0.88], ['display', big * 0.76], ['display', 10], ['display', 9],
     ['strong', 11.5], ['strong', 10.5], ['strong', 9.5]
@@ -82,15 +86,41 @@ export function plate(room: Pick<Room, 'name' | 'door'>, w: number, h: number, k
   return out;
 }
 
+const doorSize = 34;
+/** The square a door swings through, or null while it is too small to draw. */
+export function doorBox(room: Pick<Room, 'door'>, box: Box, k: number): Box | null {
+  const size = doorSize * k;
+  if (size < 5) return null;
+  const { door } = room;
+  return {
+    x: door === 'left' ? box.x : box.x + box.w - size - (door === 'right' ? 0 : 14 * k),
+    y: door === 'top' ? box.y : box.y + box.h - size - (door === 'bottom' ? 0 : 6 * k),
+    w: size,
+    h: size
+  };
+}
+
+const meets = (a: Box, b: Box, gap = 0) =>
+  a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+
 /** Where everyone in a room sits, on the screen. Drawing, clicking, and the
- * keyboard all ask here. */
+ * keyboard all ask here. Nobody sits where the door swings. */
 export function seats(room: Room, view: View): Placed[] {
   const box = toScreen(room, view);
   const inset = 12 * view.k;
   const head = plate(room, box.w, box.h, view.k);
   const top = box.y + inset + head.h;
+  const end = box.y + box.h - inset;
+  const out = seatGrid(room, box, view, top, end);
+  const door = doorBox(room, box, view.k);
+  if (!door || !out.some((place) => meets(place, door, 3))) return out;
+  return room.door === 'top' ? seatGrid(room, box, view, Math.max(top, door.y + door.h + 3), end) : seatGrid(room, box, view, top, Math.min(end, door.y - 3));
+}
+
+function seatGrid(room: Room, box: Box, view: View, top: number, end: number): Placed[] {
+  const inset = 12 * view.k;
   const w = box.w - inset * 2;
-  const h = box.y + box.h - inset - top;
+  const h = Math.max(1, end - top);
   const n = Math.max(1, room.spots.length);
   // The plate takes more of a small room, so the best grid can change with it.
   let { cols, rows } = room;
@@ -112,7 +142,8 @@ export function seats(room: Room, view: View): Placed[] {
     x: box.x + inset + (i % cols) * stepX,
     y: top + Math.floor(i / cols) * stepY,
     w: cw,
-    h: ch
+    h: ch,
+    step: stepX
   }));
 }
 
@@ -187,15 +218,21 @@ export function drawPlan(p: Painter, chart: Chart, layout: PlanLayout, view: Vie
       const t = Math.max(3, 5 * k);
       p.rect(box.x + t / 2, box.y + t / 2, box.w - t, box.h - t, { stroke: room.floor === 'red' ? yellow : red, width: t });
     }
-    for (const place of seats(room, view)) {
+    const places = seats(room, view);
+    // Empty places in 1 room are 1 size, whatever their titles take.
+    const under = Math.max(17, ...places.map((place) => (chart.job[place.spot.id] && place.w >= 46 && place.w < 112 ? underJob(jobLabel(chart.job[place.spot.id]!.title, nameSpace(place))) : 0)));
+    for (const place of places) {
       const known = placed.get(place.spot.id);
       if (!known || known.spot.kind === 'second' || known.spot.kind === 'left')
         if (place.spot.kind !== 'left' || !known) placed.set(place.spot.id, place);
       if (!seen(place) || state.lifted === place.spot.id) continue;
-      drawSpot(p, chart, index, place, target ? 'yellow' : room.floor, state);
+      drawSpot(p, chart, index, { ...place, under }, target ? 'yellow' : room.floor, state);
     }
-    if (!room.spots.length && box.w > 70 && box.h - head.h > 30)
-      p.text('Nobody here yet', left, box.y + 12 * k + head.h + 14, 'body', 12, target ? navy : f.quiet);
+    if (!room.spots.length && box.w > 70 && box.h - head.h > 30) {
+      const door = doorBox(room, box, k);
+      const note = { x: left, y: box.y + 12 * k + head.h + 3, w: measure('Nobody here yet', 'body', 12), h: 14 };
+      if (note.x + note.w < box.x + box.w && !(door && meets(note, door))) p.text('Nobody here yet', left, note.y + 11, 'body', 12, target ? navy : f.quiet);
+    }
   }
   labelDepts(p, layout, view, small);
 
@@ -297,8 +334,9 @@ function drawBow(p: Painter, layout: PlanLayout, view: View) {
 }
 
 function drawDoor(p: Painter, room: Room, box: Box, k: number, ground: string, ink: string, _tall: boolean) {
-  const size = 34 * k;
-  if (size < 5) return;
+  const swing = doorBox(room, box, k);
+  if (!swing) return;
+  const size = swing.w;
   const wall = 11 * k;
   const pen = { stroke: ink, width: Math.max(0.6, 1.1 * k) };
   const arc = (cx: number, cy: number, from: number): Segment[] =>
@@ -307,7 +345,7 @@ function drawDoor(p: Painter, room: Room, box: Box, k: number, ground: string, i
       return [i ? 'L' : 'M', [cx + Math.cos(t) * size, cy + Math.sin(t) * size]];
     });
   if (room.door === 'bottom' || room.door === 'top') {
-    const x = box.x + box.w - size - 14 * k;
+    const { x } = swing;
     const y = room.door === 'bottom' ? box.y + box.h : box.y;
     p.rect(x, room.door === 'bottom' ? y - 1 : y - wall, size, wall + 1, { fill: ground });
     if (room.door === 'bottom') {
@@ -318,7 +356,7 @@ function drawDoor(p: Painter, room: Room, box: Box, k: number, ground: string, i
       p.shape(arc(x + size, y, Math.PI / 2), pen);
     }
   } else {
-    const y = box.y + box.h - size - 14 * k;
+    const { y } = swing;
     const x = room.door === 'right' ? box.x + box.w : box.x;
     p.rect(room.door === 'right' ? x - 1 : x - wall, y, wall + 1, size, { fill: ground });
     if (room.door === 'right') {
@@ -344,9 +382,19 @@ function labelDepts(p: Painter, layout: PlanLayout, view: View, small: Room[]) {
     if (label.cut || broken || box.h < 30) continue;
     const h = label.lines.length * label.size * 1.15 + 10;
     const w = label.width + 14;
-    p.rect(box.x + 4, box.y + 4, w, h, { fill: navy, stroke: white, width: 1 });
+    // Over a room without a name, never over the name of another room.
+    const named = layout.rooms.flatMap((room): Box[] => {
+      const b = toScreen(room, view);
+      const head = plate(room, b.w, b.h, view.k);
+      return head.lines.length ? [{ x: b.x, y: b.y, w: 12 * view.k + Math.max(...head.lines.map((text) => measure(text, head.face, head.size))), h: 12 * view.k + head.h }] : [];
+    });
+    const spot = [box, ...rooms.filter((room) => small.includes(room)).map((room) => toScreen(room, view))]
+      .map((b) => ({ x: Math.max(box.x + 4, Math.min(b.x + 4, box.x + box.w - w - 4)), y: Math.max(box.y + 4, Math.min(b.y + 4, box.y + box.h - h - 4)), w, h }))
+      .find((b) => !named.some((other) => meets(b, other)));
+    if (!spot) continue;
+    p.rect(spot.x, spot.y, w, h, { fill: navy, stroke: white, width: 1 });
     label.lines.forEach((text, i) =>
-      p.text(text, box.x + 11, box.y + 8 + label.size * (0.95 + i * 1.15), 'display', label.size, white)
+      p.text(text, spot.x + 7, spot.y + 4 + label.size * (0.95 + i * 1.15), 'display', label.size, white)
     );
   }
 }
@@ -366,7 +414,7 @@ export function tagOf(chart: Chart, index: Index, spot: Spot): string {
 
 /** 1 person at the size there is: a face, a face and a first name, or a face
  * with name, job title, and what to know. */
-export function drawSpot(p: Painter, chart: Chart, index: Index, place: Box & { spot: Spot }, floor: Floor, state: PlanState = {}) {
+export function drawSpot(p: Painter, chart: Chart, index: Index, place: Box & { spot: Spot; step?: number; under?: number }, floor: Floor, state: PlanState = {}) {
   const { spot, x, y, w, h } = place;
   const f = floors[floor];
   const person = chart.person[spot.id];
@@ -375,7 +423,11 @@ export function drawSpot(p: Painter, chart: Chart, index: Index, place: Box & { 
   const name = person?.name ?? 'Open';
   const near = w >= 112;
   const named = !near && w >= 46;
-  const size = near ? Math.min(w * 0.5, h * 0.42) : named ? Math.min(w * 0.88, h - 17) : Math.min(w * 0.88, h * 0.88);
+  // Names stay clear of the next place in the row.
+  const wide = nameSpace(place);
+  const labels = !named ? null : person ? oneLine(firstName(name), wide) : jobLabel(job!.title, wide);
+  const under = person ? 17 : (place.under ?? underJob(labels));
+  const size = near ? Math.min(w * 0.5, h * 0.42) : named ? Math.min(w * 0.88, h - under) : Math.min(w * 0.88, h * 0.88);
   const px = near ? x + w * 0.03 : x + (w - size) / 2;
   const faint = spot.kind === 'left' || spot.kind === 'second' || Boolean(person?.leave);
   const thin = Math.max(0.6, Math.min(1.5, w / 60));
@@ -410,27 +462,27 @@ export function drawSpot(p: Painter, chart: Chart, index: Index, place: Box & { 
     p.rect(px - 1.5, y - 1.5, size + 3, size + 3, { stroke: f.ink, width: 2 });
 
   if (named) {
-    // An open job says which job it is when the title fits.
-    const label = person ? firstName(name) : job!.title;
-    const shown = !person && measure(label, 'strong', 9.5) > w * 1.02 ? shortest('Open', 'Open', w * 1.02) : shortest(label, person ? name : 'Open', w * 1.02);
-    if (shown) p.text(shown.text, x + w / 2, y + size + shown.size + 3, shown.face, shown.size, f.ink, 'center');
+    const shown = labels ?? initialsOf(name, wide);
+    shown?.lines.forEach((text, i) => p.text(text, x + w / 2, y + size + 3 + shown.size * (1 + i * 1.15), shown.face, shown.size, f.ink, 'center'));
   }
   if (!near) return;
   const text = Math.max(10.5, Math.min(13.5, w / 13));
-  const max = w * 0.97 - (px - x);
+  const max = Math.min(w * 0.97, (place.step ?? w) - 12) - (px - x);
   let ty = y + size + text * 1.35;
-  const bottom = y + h * 1.04;
-  const nameLines = fit(person ? name : 'Open job', 'display', [text, text * 0.9, text * 0.8], max, 2);
+  const small = Math.max(10, text * 0.88);
+  // The last baseline, so that nothing hangs out of the place.
+  const bottom = y + h - small * 0.25;
+  // An open job goes by its title. “Open job” stands beside it once.
+  const nameLines = fit(person ? name : job!.title, 'display', [text, text * 0.9, text * 0.8], max, person ? 2 : 4);
   for (const value of nameLines.lines) {
     p.text(value, px, ty, 'display', nameLines.size, f.ink);
     ty += nameLines.size * 1.16;
   }
-  const small = Math.max(10, text * 0.88);
   const tag = tagOf(chart, index, spot);
   const seat = spot.kind === 'second'
     ? (index.seatsOf.get(spot.id) ?? []).find((s) => !s.main)
     : undefined;
-  const title = seat ? (chart.role[seat.roleId]?.title ?? '') : index.titleOf(spot.id);
+  const title = !person ? '' : seat ? (chart.role[seat.roleId]?.title ?? '') : index.titleOf(spot.id);
   const room = Math.max(1, Math.floor((bottom - ty) / (small * 1.18)) + 1);
   for (const value of wrap(title, 'body', small, max, Math.min(4, room)).lines) {
     p.text(value, px, ty, 'body', small, f.quiet);
@@ -485,15 +537,33 @@ function ringAt(p: Painter, x: number, y: number, size: number, floor: Floor) {
   p.rect(x - t * 1.5, y - t * 1.5, size + t * 3, size + t * 3, { stroke: floor === 'red' || floor === 'navy' ? yellow : red, width: t });
 }
 
-/** The longest form of a first name that fits without touching a neighbor. */
-function shortest(first: string, full: string, max: number) {
-  for (const [face, size] of [['display', 11], ['display', 10], ['display', 9], ['strong', 10.5], ['strong', 9.5], ['strong', 8.5]] as const) {
-    if (size > max / 5.2) continue;
-    if (measure(first, face, size) <= max) return { text: first, face, size };
+type Label = { lines: string[]; face: 'display' | 'strong'; size: number };
+const labelSizes = [['display', 11], ['display', 10], ['display', 9], ['strong', 10.5], ['strong', 9.5], ['strong', 8.5]] as const;
+
+/** The largest way to write a name on 1 line without touching a neighbor. */
+function oneLine(text: string, max: number): Label | null {
+  for (const [face, size] of labelSizes) if (size <= max / 5 && measure(text, face, size) <= max) return { lines: [text], face, size };
+  return null;
+}
+/** Initials are honest: the whole name is 1 zoom step or hover away. */
+function initialsOf(name: string, max: number): Label | null {
+  const letters = name.split(/\s+/).map((part) => Array.from(part)[0]).join('');
+  return measure(letters, 'strong', 9) <= max ? { lines: [letters], face: 'strong', size: 9 } : null;
+}
+/** The width a name may take under a face, clear of the names next to it. */
+const nameSpace = (place: { w: number; step?: number }) => Math.min(place.w, (place.step ?? place.w) - Math.max(6, place.w * 0.1));
+/** The height a job's title takes under its empty place. */
+const underJob = (label: Label | null) => (label && label.lines.length > 1 ? label.lines.length * label.size * 1.15 + 5 : 17);
+/** An open job says which job it is, on up to 3 lines if it must. */
+function jobLabel(title: string, max: number): Label | null {
+  const line = oneLine(title, max);
+  if (line) return line;
+  for (const [size, lines] of [[10, 2], [9, 2], [8.5, 2], [9, 3], [8.5, 3], [7.5, 1], [7.5, 2]] as const) {
+    const made = wrap(title, 'strong', size, max, lines);
+    const broken = made.lines.some((text, i) => i < made.lines.length - 1 && text.endsWith('-') && !title.includes(text));
+    if (!made.cut && !broken) return { lines: made.lines, face: 'strong', size };
   }
-  // Initials are honest: the whole name is 1 zoom step or hover away.
-  const letters = full.split(/\s+/).map((part) => Array.from(part)[0]).join('');
-  return measure(letters, 'strong', 9) <= max ? { text: letters, face: 'strong' as const, size: 9 } : null;
+  return oneLine('Open', max);
 }
 
 export const faceOf = (place: Box) => {
@@ -514,11 +584,13 @@ function drawDark(p: Painter, chart: Chart, index: Index, layout: PlanLayout, vi
   p.fade(dark, () => {
     const pen = { stroke: '#5a6d8f', width: 0.9 };
     p.shape(hullPath(layout, view), pen);
+    const titles: Box[] = [];
     for (const room of layout.rooms) {
       const box = toScreen(room, view);
       p.rect(box.x, box.y, box.w, box.h, pen);
       const lit = (state.lit ?? state.way ?? []).some((id) => room.spots.some((spot) => spot.id === id && spot.kind !== 'second'));
       const head = plate(room, box.w, box.h, view.k);
+      if (lit && head.lines.length) titles.push({ x: box.x + 12 * view.k, y: box.y + 12 * view.k, w: Math.max(...head.lines.map((text) => measure(text, head.face, head.size))), h: head.lines.length * head.size * 1.1 });
       head.lines.forEach((text, i) =>
         p.text(text, box.x + 12 * view.k, box.y + 12 * view.k + head.size * (0.86 + i * 1.1), head.face, head.size, lit ? white : '#8495b3')
       );
@@ -526,49 +598,65 @@ function drawDark(p: Painter, chart: Chart, index: Index, layout: PlanLayout, vi
     const way = (state.way ?? []).map((id) => placed.get(id)).filter((place): place is Placed => Boolean(place));
     if (way.length > 1) drawWay(p, way.map(faceCenter), state.drawn ?? 1);
     const ids = state.way ?? state.lit ?? [];
-    ids.forEach((id, i) => {
-      const place = placed.get(id);
-      if (!place) return;
-      // Lit people grow a little, so they can be read even from far away.
-      const face = faceOf(place);
-      const size = Math.max(face.size, state.way ? 26 : 30);
-      const [cx, cy] = faceCenter(place);
-      const x = cx - size / 2;
-      const y = cy - size / 2;
+    for (const light of lights(ids, placed, all, index.nameOf, Boolean(state.way), state.avoid, titles)) {
+      const { x, y, w: size } = light.face;
       const t = Math.max(2, size * 0.06);
       p.rect(x - t, y - t, size + t * 2, size + t * 2, { fill: yellow });
-      const person = chart.person[id];
+      const person = chart.person[light.id];
       if (person) {
         if (!person.photo || !p.photo(person.photo, x, y, size)) p.flag(person.name, x, y, size);
       } else p.rect(x, y, size, size, { fill: navy });
-      const label = index.nameOf(id);
-      const font = 11;
-      const w = measure(label, 'display', font) + 10;
-      const lx = Math.max(4, Math.min(all.w - w - 4, cx - w / 2));
-      const ly = [y + size + t, y - t - 17].find((top) => free(ids, i, placed, lx, top, w));
-      if (ly !== undefined) {
-        p.rect(lx, ly, w, 17, { fill: yellow });
-        p.text(label, lx + 5, ly + 12.5, 'display', font, navy);
+      if (light.label) {
+        const { box, text } = light.label;
+        p.rect(box.x, box.y, box.w, box.h, { fill: yellow });
+        p.text(text, box.x + 5, box.y + 12.5, 'display', 11, navy);
       }
-    });
+    }
   });
 }
 
-const labels = new Map<string, Box>();
-/** Keeps name labels of lit people from touching: the better match wins. */
-function free(ids: string[], i: number, placed: Map<string, Placed>, x: number, y: number, w: number): boolean {
-  if (i === 0) labels.clear();
-  const box = { x, y, w, h: 17 };
-  const hits = (other: Box) => box.x < other.x + other.w + 2 && other.x < box.x + box.w + 2 && box.y < other.y + other.h && other.y < box.y + box.h;
-  for (const other of labels.values()) if (hits(other)) return false;
-  for (const id of ids) {
+export type Light = { id: string; face: Box; label: { text: string; box: Box } | null };
+
+/** Lit people, and their names where there is space. No name covers a face or
+ * another name; whoever stays without 1 is named in the panel. */
+export function lights(ids: string[], placed: Map<string, Box>, screen: { w: number; h: number }, nameOf: (id: string) => string, way: boolean, avoid?: Box, titles: Box[] = []): Light[] {
+  const spots = ids.flatMap((id) => {
     const place = placed.get(id);
-    if (!place || id === ids[i]) continue;
-    const face = faceOf(place);
-    if (hits({ x: face.x, y: face.y, w: face.size, h: face.size })) return false;
+    return place ? [{ id, own: faceOf(place).size, at: faceCenter(place) }] : [];
+  });
+  const out = spots.map(({ id, own, at: [cx, cy] }): Light => {
+    // Lit people grow a little, so they can be read even from far away, but
+    // not into each other.
+    const near = Math.min(...spots.filter((other) => other.id !== id).map((other) => Math.max(Math.abs(other.at[0] - cx), Math.abs(other.at[1] - cy))));
+    const size = Math.max(own, Math.min(way ? 26 : 30, near - 6));
+    return { id, face: { x: cx - size / 2, y: cy - size / 2, w: size, h: size }, label: null };
+  });
+  const taken = [...out.map(({ face }) => ({ x: face.x - 3, y: face.y - 3, w: face.w + 6, h: face.h + 6 })), ...(avoid ? [avoid] : [])];
+  // On a way, the 2 ends matter most. In an answer, the best match does.
+  const order = way && out.length > 2 ? [out[0]!, out[out.length - 1]!, ...out.slice(1, -1)] : out;
+  for (const light of order) {
+    const { x, y, w: size } = light.face;
+    const gap = Math.max(2, size * 0.06) + 1.5;
+    const name = nameOf(light.id);
+    // The names of their rooms stay readable too, if there is another place.
+    search: for (const [text, spare] of [[name, titles], [firstName(name), titles], [name, []], [firstName(name), []]] as [string, Box[]][]) {
+      const w = measure(text, 'display', 11) + 10;
+      const inside = (left: number) => Math.max(2, Math.min(screen.w - w - 2, left));
+      const middle = inside(x + size / 2 - w / 2);
+      const tries: Point[] = [];
+      for (const top of [y + size + gap, y - gap - 17]) for (const left of [middle, inside(x - gap), inside(x + size + gap - w)]) tries.push([left, top]);
+      tries.push([x + size + gap, y + size / 2 - 8.5], [x - gap - w, y + size / 2 - 8.5]);
+      for (const [left, top] of tries) {
+        const box = { x: left, y: top, w, h: 17 };
+        if (left < 2 || left + w > screen.w - 2 || top < 2 || top + 17 > screen.h - 2) continue;
+        if (taken.some((other) => meets(box, other)) || spare.some((other) => meets(box, other))) continue;
+        light.label = { text, box };
+        taken.push({ x: left - 2, y: top - 2, w: w + 4, h: 21 });
+        break search;
+      }
+    }
   }
-  labels.set(ids[i]!, box);
-  return true;
+  return out;
 }
 
 function drawWay(p: Painter, points: Point[], drawn: number) {

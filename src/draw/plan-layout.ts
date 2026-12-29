@@ -47,7 +47,7 @@ const labelSize = 25;
 /** Phones show the whole ship small, so names need more of the room. */
 const phoneLabel = 41;
 /** A door in the top wall swings into the corner where a name could reach. */
-export const doorSpace = 40;
+const doorSpace = 40;
 
 /** Room for a name plate and `n` people? Returns the grid, or null. */
 function grid(box: Box, n: number, name: string, door: Room['door'], size: number) {

@@ -52,7 +52,7 @@ export function ChartView({ search = {}, embedded, children, examples }: { searc
   const frozen = Boolean(past) || space.kind === 'outside';
   const mayMove = space.canSheet && config.parts.sheets && !frozen && (!sheet || (space.ownSheet(sheet) && sheet.status === 'open'));
 
-  const answers = useMemo(() => (question.trim().length > 1 ? ask(chart, question) : null), [chart, question]);
+  const answers = useMemo(() => (question.trim().length > 1 ? ask(chart, question, 8, past ? day : undefined) : null), [chart, question, past, day]);
   const lit = useMemo(() => (pair ? undefined : answers?.map((answer) => answer.id)), [answers, pair]);
   const steps = useMemo(() => (pair?.from && pair.to ? chain(chart, pair.from, pair.to) : null), [chart, pair]);
   const way = useMemo(() => (pair ? (steps?.length ? [pair.from, ...steps.map((step) => step.to)] : [pair.from, pair.to].filter(Boolean)) : undefined), [pair, steps]);
@@ -182,7 +182,7 @@ export function ChartView({ search = {}, embedded, children, examples }: { searc
                 setPair(null);
               }}
               onKeyDown={(event) => event.key === 'Escape' && (setQuestion(''), canvas.current?.focus())}
-              className='min-h-12 w-full min-w-0 bg-transparent px-2.5 text-base text-navy placeholder:text-navy/75 focus-visible:-outline-offset-4'
+              className='ml-2 min-h-12 w-full min-w-0 bg-transparent px-3 text-base text-navy placeholder:text-navy/75 focus-visible:-outline-offset-4'
             />
             {question ? (
               <button type='button' aria-label='Clear the question' onClick={() => setQuestion('')} className='grid size-12 shrink-0 place-items-center hover:bg-navy hover:text-white'><Close className='size-4' /></button>
