@@ -60,7 +60,7 @@ export function ChartCanvas(props: Props) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ready, setReady] = useState(false);
   const [spoken, setSpoken] = useState('');
-  const ratio = size.w ? ratioFor(size.w, size.h) : 0;
+  const [ratio, setRatio] = useState(0);
 
   const plan = useMemo(() => (ratio && mode === 'plan' ? layoutPlan(chart, ratio, left) : null), [chart, ratio, left, mode]);
   const tree = useMemo(() => (ratio && mode === 'tree' ? layoutTree(chart, { ratio: Math.max(0.5, Math.min(ratio, 2.2)) }) : null), [chart, ratio, mode]);
@@ -175,20 +175,31 @@ export function ChartCanvas(props: Props) {
       }
     }
     const text = `${drag.kind === 'person' ? nameOf(drag.id) : (now.team[drag.id]?.name ?? '')}${target ? ` → ${target}` : ''}`;
-    painter.rect(x + 40, y - 14, measure(text, 'strong', 14) + 20, 28, { fill: '#cf2318' });
-    painter.text(text, x + 50, y + 5, 'strong', 14, '#ffffff');
+    // Beside the finger, or above it where the screen ends.
+    const wide = measure(text, 'strong', 14) + 20;
+    const fits = x + 40 + wide < latest.current.size.w;
+    const left = fits ? x + 40 : Math.max(4, latest.current.size.w - wide - 4);
+    const top = fits ? y - 14 : Math.max(4, y - 72);
+    painter.rect(left, top, wide, 28, { fill: '#cf2318' });
+    painter.text(text, left + 10, top + 19, 'strong', 14, '#ffffff');
   }
 
   // The size of the space, watched so that panels can open and close.
   useLayoutEffect(() => {
     const element = box.current!;
+    const stage = element.closest('[data-stage]') ?? element;
     const read = () => {
       const { width, height } = element.getBoundingClientRect();
       setSize((now) => (Math.abs(now.w - width) < 0.5 && Math.abs(now.h - height) < 0.5 ? now : { w: width, h: height }));
+      // The rooms are laid out for the space with every panel closed, so that
+      // opening 1 never moves a room to another place.
+      const all = stage.getBoundingClientRect();
+      if (all.width) setRatio(ratioFor(all.width, all.height - (stage.querySelector('[data-bar]')?.clientHeight ?? 0)));
     };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(element);
+    observer.observe(stage);
     return () => observer.disconnect();
   }, []);
 

@@ -156,9 +156,9 @@ export function ChartView({ search = {}, embedded, children, examples }: { searc
   const segment = 'min-h-11 px-3 text-[15px] font-semibold sm:px-4 aria-pressed:bg-navy aria-pressed:text-white not-aria-pressed:hover:bg-fog';
 
   return (
-    <div className='relative flex min-h-0 flex-1 flex-col'>
+    <div data-stage className='relative flex min-h-0 flex-1 flex-col'>
       {embedded ? null : <h1 className='sr-only'>{companyOf(space.chart).name}, org chart</h1>}
-      <div className='no-print z-10 flex flex-wrap items-stretch border-y-2 border-navy bg-white'>
+      <div data-bar className='no-print z-10 flex flex-wrap items-stretch border-y-2 border-navy bg-white'>
         {config.parts.ask ? (
           <form
             role='search'
