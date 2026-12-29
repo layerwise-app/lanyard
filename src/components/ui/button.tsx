@@ -16,7 +16,7 @@ export const buttonStyle = cva(
         dark: 'border-2 border-white bg-navy text-white hover:bg-white hover:text-navy aria-pressed:bg-white aria-pressed:text-navy',
         plain: 'underline decoration-1 underline-offset-4 hover:decoration-[3px] disabled:border-0 disabled:bg-transparent'
       },
-      size: { sm: 'min-h-9 px-3 text-sm', md: 'min-h-11 px-4 text-base', lg: 'min-h-14 px-6 text-lg', none: 'min-h-0 p-0' }
+      size: { sm: 'min-h-9 px-3 text-sm', md: 'min-h-11 px-4 text-base', lg: 'min-h-14 px-6 text-lg', none: 'min-h-6 p-0' }
     },
     defaultVariants: { look: 'navy', size: 'md' }
   }

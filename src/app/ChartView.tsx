@@ -11,7 +11,7 @@ import { type Op, defaultBoss } from '~/org/ops';
 import { indexOf } from '~/org/query';
 import { laySheet, movedOn } from '~/org/sheet';
 import { plural } from '~/org/text';
-import type { Chart } from '~/org/types';
+import { type Chart, companyOf } from '~/org/types';
 import { type CanvasHandle, ChartCanvas } from './ChartCanvas';
 import { ListView } from './ListView';
 import { useWork } from './bits';
@@ -157,6 +157,7 @@ export function ChartView({ search = {}, embedded, children, examples }: { searc
 
   return (
     <div className='relative flex min-h-0 flex-1 flex-col'>
+      {embedded ? null : <h1 className='sr-only'>{companyOf(space.chart).name}, org chart</h1>}
       <div className='no-print z-10 flex flex-wrap items-stretch border-y-2 border-navy bg-white'>
         {config.parts.ask ? (
           <form

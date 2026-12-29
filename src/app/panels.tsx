@@ -42,7 +42,7 @@ export function PersonFacts({ chart, id, onPick }: { chart: Chart; id: string; o
   const tz = person ? index.tzOf(person) : '';
   const name = (other: string) =>
     onPick ? (
-      <button type='button' className='text-left font-semibold underline decoration-1 underline-offset-4 hover:decoration-[3px]' onClick={() => onPick(other)}>
+      <button type='button' className='min-h-6 text-left font-semibold underline decoration-1 underline-offset-4 hover:decoration-[3px]' onClick={() => onPick(other)}>
         {index.nameOf(other)}
       </button>
     ) : (
@@ -269,7 +269,7 @@ export function DifferenceList({ before, after, diff: given, onPick }: { before:
   const over = diff.heavy.filter((item) => item.over);
   const more = diff.heavy.filter((item) => !item.over);
   const who = (id: string, name: string) =>
-    onPick ? <button type='button' className='text-left font-semibold underline decoration-1 underline-offset-4 hover:decoration-[3px]' onClick={() => onPick(id)}>{name}</button> : <strong className='font-semibold'>{name}</strong>;
+    onPick ? <button type='button' className='min-h-6 text-left font-semibold underline decoration-1 underline-offset-4 hover:decoration-[3px]' onClick={() => onPick(id)}>{name}</button> : <strong className='font-semibold'>{name}</strong>;
   const none = !diff.groups.length && !diff.bosses.length && !diff.teams.length && !diff.heavy.length && !diff.empty.length && !diff.added.length && !diff.removed.length && !diff.leaderless.length;
   const part = (title: string, children: React.ReactNode, tone = '') => (
     <section className={`border-b border-line px-5 py-4 ${tone}`}>

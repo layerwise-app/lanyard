@@ -45,8 +45,8 @@ export function PersonPage({ id }: { id: string }) {
     return space.kind !== 'online' || now === 'everyone' ? '' : now === 'admins' ? 'Only admins see this' : 'Only their managers and admins see this';
   };
   const careful = ([
-    ['email', 'Email', person.email ? <a className='underline underline-offset-4' href={`mailto:${person.email}`}>{person.email}</a> : ''],
-    ['phone', 'Mobile', person.phone ? <a className='underline underline-offset-4' href={`tel:${person.phone.replace(/[^+\d]/g, '')}`}>{person.phone}</a> : ''],
+    ['email', 'Email', person.email ? <a className='inline-block min-h-6 underline underline-offset-4' href={`mailto:${person.email}`}>{person.email}</a> : ''],
+    ['phone', 'Mobile', person.phone ? <a className='inline-block min-h-6 underline underline-offset-4' href={`tel:${person.phone.replace(/[^+\d]/g, '')}`}>{person.phone}</a> : ''],
     ['birthday', 'Birthday', sayBirthday(person.birthday)],
     ['employeeId', 'Employee ID', person.employeeId]
   ] as [FieldKey, string, React.ReactNode][]).filter(([, , value]) => value);
