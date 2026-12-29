@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { cn } from '~/lib/utils';
 import type * as React from 'react';
 
 /** Keeps the space of a large picture and draws it shortly before it is
  * seen, so that the first page stays light. */
-export function Later({ ratio, className, children }: { ratio: number; className?: string; children: () => React.ReactNode }) {
+export function Later({ ratio, phone = ratio, className, children }: { ratio: number; phone?: number; className?: string; children: () => React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -12,7 +13,7 @@ export function Later({ ratio, className, children }: { ratio: number; className
     return () => watch.disconnect();
   }, []);
   return (
-    <div ref={box} className={className} style={{ aspectRatio: ratio }}>
+    <div ref={box} className={cn('aspect-(--phone) sm:aspect-(--wide)', className)} style={{ '--wide': ratio, '--phone': phone } as React.CSSProperties}>
       {near ? children() : null}
     </div>
   );

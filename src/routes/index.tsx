@@ -4,6 +4,7 @@ import { ChartView } from '~/app/ChartView';
 import { waiting } from '~/app/Import';
 import { Later } from '~/app/Later';
 import { PlanPicture } from '~/app/PlanPicture';
+import { phoneRatio } from '~/draw/view';
 import { DifferenceList } from '~/app/panels';
 import { LocalWorkspace } from '~/app/workspace';
 import { Face } from '~/components/Face';
@@ -64,8 +65,7 @@ function Home() {
             <LocalWorkspace which='sample' base='/sample'>
               <ChartView embedded examples={['a refund', 'broken radar', 'the winter schedule', 'a wedding on a boat']}>
                 <div className='absolute inset-0 grid place-items-center overflow-hidden'>
-                  <PlanPicture chart={chart} ratio={2.1} width={1440} label='The deck plan of Tolliver Ferries' className='max-h-full max-sm:hidden' />
-                  <PlanPicture chart={chart} ratio={0.78} width={390} label='The deck plan of Tolliver Ferries' className='max-h-full sm:hidden' />
+                  <PlanPicture chart={chart} ratio={2.1} width={1440} label='The deck plan of Tolliver Ferries' className='max-h-full' />
                 </div>
               </ChartView>
             </LocalWorkspace>
@@ -151,7 +151,7 @@ function ChainDemo({ chart }: { chart: Chart }) {
           </ol>
           <Button asChild look='yellow' className='mt-8'><Link to='/sample/$' params={{ _splat: '' }} search={{ from, to }}>Try 2 other people</Link></Button>
         </div>
-        <Later ratio={1.7}>{() => <PlanPicture chart={chart} ratio={1.7} width={1100} way={way} label={`The way from ${nameOf(from)} to ${nameOf(to)} on the plan`} />}</Later>
+        <Later ratio={1.7} phone={phoneRatio}>{() => <PlanPicture chart={chart} ratio={1.7} width={1100} way={way} label={`The way from ${nameOf(from)} to ${nameOf(to)} on the plan`} />}</Later>
       </div>
     </section>
   );
@@ -161,7 +161,7 @@ function SheetDemo({ chart }: { chart: Chart }) {
   const after = useMemo(() => laySheet(chart, [{ id: 'demo', op: { op: 'moveTeam', id: 'parts', parentId: 'office' } }, { id: 'demo2', op: { op: 'movePerson', id: 'kelsey', teamId: 'desk', bossId: 'naomi' } }]).chart, [chart]);
   return (
     <section className='grid bg-white lg:grid-cols-[1.6fr_1fr]'>
-      <Later ratio={1.35} className='bg-fog'>{() => <PlanPicture chart={after} before={chart} ratio={1.35} width={1100} label='The plan with 2 what-if moves on it' />}</Later>
+      <Later ratio={1.35} phone={phoneRatio} className='bg-fog'>{() => <PlanPicture chart={after} before={chart} ratio={1.35} width={1100} label='The plan with 2 what-if moves on it' />}</Later>
       <div className='on-dark flex flex-col bg-red px-4 py-14 text-white sm:px-8'>
         <h2 className='display-2'>Try it on a sheet first.</h2>
         <p className='mt-4 text-lg'>A what-if sheet lies over the plan. Move a person or a whole team, see what follows, and show it to the people you choose. Nothing is real until you say so.</p>

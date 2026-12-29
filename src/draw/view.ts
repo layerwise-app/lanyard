@@ -1,21 +1,6 @@
 import { type View, faceOf, seats } from './plan';
-import type { Box, PlanLayout } from './plan-layout';
+import { type Box, type PlanLayout, type Space, allNamed, around, fitPlan } from './plan-layout';
 import { type TreeLayout, nodeH, nodeW } from './tree-layout';
-
-/** Fits a drawing into a space, with room for the lines around the ship. */
-export function fitPlan(layout: PlanLayout, w: number, h: number, margin = 14): View {
-  const extra = layout.tall
-    ? { l: 20, r: 74, t: 16, b: 26 }
-    : { l: 24, r: 24, t: 24, b: 78 };
-  const worldW = layout.w + extra.l + extra.r;
-  const worldH = layout.h + extra.t + extra.b;
-  const k = Math.min((w - margin * 2) / worldW, (h - margin * 2) / worldH);
-  return {
-    k,
-    x: (w - worldW * k) / 2 + extra.l * k,
-    y: (h - worldH * k) / 2 + extra.t * k
-  };
-}
 
 export function fitTree(layout: TreeLayout, w: number, h: number, margin = 24): View {
   const k = Math.min((w - margin * 2) / layout.w, (h - margin * 2) / layout.h, 1.6);
@@ -26,10 +11,47 @@ export function fitTree(layout: TreeLayout, w: number, h: number, margin = 24): 
  * redraw itself with every pixel. */
 export const ratioFor = (w: number, h: number): number => {
   const steps = [0.5, 0.62, 0.78, 1.05, 1.35, 1.7, 2.1, 2.6];
-  // On a phone a ship standing up leaves its rooms the most width.
-  const ratio = w < 500 ? Math.min(0.78, w / Math.max(1, h)) : w / Math.max(1, h);
+  const ratio = w < 500 ? Math.min(phoneRatio, w / Math.max(1, h)) : w / Math.max(1, h);
   return steps.reduce((a, b) => (Math.abs(Math.log(b / ratio)) < Math.abs(Math.log(a / ratio)) ? b : a));
 };
+
+/** On a phone a ship standing up leaves its rooms the most width. */
+export const phoneRatio = 0.78;
+
+export const marginFor = (w: number) => (w < 500 ? 6 : 14);
+
+/** Where the whole plan is seen in a window: alone, and beside or above an open
+ * panel. Rounded down in steps, so that rooms don't move with every pixel. A
+ * phone has too little space above a panel to ask for that. */
+export const spacesFor = (w: number, h: number): Space[] => {
+  const step = (value: number) => Math.max(40, Math.floor(value / 40) * 40);
+  const open = w >= 1024 ? { w: w - 368, h } : { w, h: h * 0.44 };
+  return [{ w, h }, ...(w < 700 ? [] : [open])].map((space) => ({ w: step(space.w), h: step(space.h), margin: marginFor(w) }));
+};
+
+/** The whole plan in the space there is, or as much of it as leaves every room
+ * its name: with a panel open, or with very many teams on a phone, the plan is
+ * larger than its space and starts at `at`, or else at its bow. */
+export function wholePlan(layout: PlanLayout, w: number, h: number, stage: { w: number; h: number }, at?: Box): View {
+  const margin = marginFor(w);
+  const near = fitPlan(layout, w, h, margin);
+  if (allNamed(layout, near.k)) return near;
+  // The zoom without a panel first, so that opening 1 changes little.
+  let k = Math.max(near.k, fitPlan(layout, stage.w, stage.h, marginFor(stage.w)).k);
+  while (!allNamed(layout, k) && k < 1.2) k *= 1.04;
+  const extra = around(layout.tall);
+  const along = (space: number, size: number, before: number, after: number, middle: number) => {
+    const first = margin + before * k;
+    const last = space - margin - (size + after) * k;
+    // In the middle if it fits, or else no further than its edges.
+    return last >= first ? (first + last) / 2 : Math.max(last, Math.min(first, space / 2 - middle * k));
+  };
+  return {
+    k,
+    x: along(w, layout.w, extra.l, extra.r, at ? at.x + at.w / 2 : layout.tall ? layout.w / 2 : layout.w),
+    y: along(h, layout.h, extra.t, extra.b, at ? at.y + at.h / 2 : layout.tall ? 0 : layout.h / 2)
+  };
+}
 
 /** Brings these people into view together, away from the edges and from the
  * buttons on the right. Places shift a little with the zoom, so each zoom is

@@ -1,6 +1,7 @@
 import PptxGenJS from 'pptxgenjs';
 import type { Painter, Pen, Segment } from '~/draw/painter';
 import { drawShip, faceOf, floors, seats, tagOf } from '~/draw/plan';
+import { plate } from '~/draw/plate';
 import { nodeBox, nodeText } from '~/draw/tree';
 import { nodeH, nodeW } from '~/draw/tree-layout';
 import { config } from '~/lanyard.config';
@@ -72,7 +73,7 @@ export async function makeSlides(pages: PageDrawing[], title: string, face: (id:
         const y = room.y * view.k + view.y;
         slide.addText(room.name, {
           shape: 'rect', x: x * s, y: y * s, w: room.w * view.k * s, h: room.h * view.k * s, fill: { color: hex(f.ground) }, ...(room.floor === 'navy' && { line: { color: hex(white), width: 0.75 } }),
-          fontFace: config.fonts.slides, fontSize: pt(Math.min(30, 25 * view.k) * 0.86), bold: true, color: hex(f.ink), align: 'left', valign: 'top', margin: [12 * view.k * s * 72, 4, 4, 9 * view.k * s * 72], objectName: `Room: ${room.name}`
+          fontFace: config.fonts.slides, fontSize: pt(plate(room, room.w * view.k, room.h * view.k, view.k).size * 0.86), bold: true, color: hex(f.ink), align: 'left', valign: 'top', margin: [12 * view.k * s * 72, 4, 4, 9 * view.k * s * 72], objectName: `Room: ${room.name}`
         });
         for (const place of seats(room, view)) {
           if (place.spot.kind === 'left') continue;

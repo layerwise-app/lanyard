@@ -61,8 +61,7 @@ function TemplatePage() {
           </div>
         </div>
         <div className='border-y-2 border-navy bg-fog'>
-          <PlanPicture chart={item.chart} ratio={1.9} width={1680} label={`Plan of the ${item.title}`} className='max-sm:hidden' />
-          <PlanPicture chart={item.chart} ratio={0.78} width={480} label={`Plan of the ${item.title}`} className='sm:hidden' />
+          <PlanPicture chart={item.chart} ratio={1.9} width={1680} label={`Plan of the ${item.title}`} />
         </div>
         <div className='grid gap-10 px-4 py-14 sm:px-6 lg:grid-cols-3'>
           <section><h2 className='display-3 mb-3'>It fits when</h2><ul>{item.good.map((line) => <li key={line} className='border-t border-line py-2.5 text-lg last:border-b'>{line}</li>)}</ul></section>

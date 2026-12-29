@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { drawFlag } from '~/draw/flag';
 import type { Painter, Pen, Point, Segment } from '~/draw/painter';
-import { doorBox, drawPlan, faceOf, lights, seats, toScreen } from '~/draw/plan';
-import { type Box, layoutPlan } from '~/draw/plan-layout';
+import { type View, doorBox, drawPlan, faceOf, lights, seats, toScreen } from '~/draw/plan';
+import { type Box, type PlanLayout, fitPlan, layoutPlan } from '~/draw/plan-layout';
+import { plate } from '~/draw/plate';
 import { type Face, measure } from '~/draw/text';
-import { fitPlan, frame } from '~/draw/view';
+import { frame, marginFor, phoneRatio, ratioFor, spacesFor, wholePlan } from '~/draw/view';
+import { makePages } from '~/export/pages';
 import { ask } from '~/org/ask';
 import { chain } from '~/org/chain';
 import { indexOf } from '~/org/query';
@@ -147,4 +149,82 @@ describe('who to ask when somebody is away', () => {
 it('people read curly quotes and apostrophes', () => {
   const texts = Object.values(chart).flatMap((records) => Object.values(records as Record<string, object>)).map((item) => JSON.stringify(Object.values(item)).replace(/\\?"(?=[,\]:}])|(?<=[[,:{])"/g, ''));
   for (const text of texts) expect(text).not.toMatch(/['"]/);
+});
+
+describe('every room shows its whole name', () => {
+  const companies: [string, Chart][] = [['the sample', chart], ...templates.map((item): [string, Chart] => [item.slug, item.chart])];
+  /** The rooms whose name isn't drawn whole, or is broken inside a word, or is too small to read. */
+  const unnamed = (company: Chart, layout: PlanLayout, view: View) => {
+    const p = new Recorder();
+    drawPlan(p, company, layout, view);
+    return layout.rooms.filter((room) => {
+      const box = toScreen(room, view);
+      const head = plate(room, box.w, box.h, view.k);
+      const words = p.words.filter((word) => word.x > box.x && word.y > box.y && word.x + word.w < box.x + box.w && word.y + word.h < box.y + box.h).map((word) => word.value);
+      return head.size < 7 || head.lines.join(' ') !== room.name || !head.lines.every((text) => words.includes(text));
+    }).map((room) => room.name);
+  };
+  // The home page gives the plan the least height, the full-size page the most.
+  const widths = [356, 360, 375, 390, 414, 430, 480, 499, 500, 560, 640, 699, 700, 768, 820, 900, 1023, 1024, 1100, 1180, 1280, 1366, 1440, 1536, 1600, 1728, 1920];
+  it.each(companies)('in the window, from 356 to 1920 px: %s', (_, company) => {
+    for (const w of widths)
+      for (const h of w < 700 ? [336, 440, 560, 720] : [418, 446, 520, 640, 800, 960]) {
+        const layout = layoutPlan(company, ratioFor(w, h), undefined, spacesFor(w, h));
+        const stage = { w, h };
+        const whole = wholePlan(layout, w, h, stage);
+        for (const more of [1, 1.3, 1.8, 2.6, 4]) expect(unnamed(company, layout, { ...whole, k: whole.k * more }), `${w} x ${h}, zoom x${more}`).toEqual([]);
+        // With a panel open beside the plan, or below it.
+        const open = w >= 1024 ? { w: w - 368, h } : { w, h: Math.floor(h * 0.44) };
+        expect(unnamed(company, layout, wholePlan(layout, open.w, open.h, stage)), `${w} x ${h} with a panel`).toEqual([]);
+      }
+  });
+  it('in companies of any size, on any screen', () => {
+    for (const size of [30, 120, 300, 1000]) {
+      const company = randomCompany(size, size);
+      for (const [w, h] of [[356, 392], [390, 618], [768, 852], [1280, 584], [1920, 944]] as const) {
+        const layout = layoutPlan(company, ratioFor(w, h), undefined, spacesFor(w, h));
+        for (const [ow, oh] of [[w, h], w >= 1024 ? [w - 368, h] : [w, h * 0.44]] as const) {
+          const view = wholePlan(layout, ow, oh, { w, h });
+          expect(unnamed(company, layout, view), `${size} people, ${ow} x ${oh}`).toEqual([]);
+        }
+      }
+    }
+  });
+  it.each(companies)('in still pictures: %s', (_, company) => {
+    for (const [ratio, from, to] of [[phoneRatio, 320, 640], [1.35, 480, 1240], [1.6, 480, 1240], [1.7, 540, 1240], [1.9, 640, 1920], [2.1, 540, 1920]] as const)
+      for (let w = from; w <= to; w += 40) {
+        const space = { w, h: w / ratio, margin: marginFor(w) };
+        const layout = layoutPlan(company, ratio, undefined, [space]);
+        expect(unnamed(company, layout, fitPlan(layout, space.w, space.h, space.margin)), `${w} wide, shape ${ratio}`).toEqual([]);
+      }
+  });
+  it.each([...companies, ...Array.from({ length: 20 }, (_, seed): [string, Chart] => [`random ${seed}`, randomCompany(seed)])])('on every exported page: %s', (_, company) => {
+    for (const aspect of [16 / 9, 11 / 8.5, 17 / 11, 16 / 10])
+      for (const several of [true, false])
+        for (const page of makePages({ chart: company, mode: 'plan', teamId: '', several, aspect, note: '' }))
+          expect(unnamed(page.chart, page.plan!, page.view), page.title).toEqual([]);
+  });
+});
+
+it('no lit person and no name tag covers the name of a room', () => {
+  const tags = (layout: PlanLayout, view: View, w: number, h: number, ids: string[], way: boolean) => {
+    const p = new Recorder();
+    drawPlan(p, chart, layout, view, { screen: { w, h }, lit: ids, way: way ? ids : undefined, dark: 1, drawn: 1 });
+    // Room names are drawn once in daylight and once in the dark, before the tags.
+    const names = new Set(ids.flatMap((id) => [indexOf(chart).nameOf(id), indexOf(chart).nameOf(id).split(' ')[0]!]));
+    const all = p.words.filter((word) => names.has(word.value) && word.h > 9);
+    return layout.rooms.flatMap((room) => {
+      const box = toScreen(room, view);
+      const head = plate(room, box.w, box.h, view.k);
+      const title = { x: box.x + 12 * view.k, y: box.y + 12 * view.k, w: Math.max(...head.lines.map((text) => measure(text, head.face, head.size))), h: head.lines.length * head.size * 1.1 };
+      return all.filter((word) => hits(word, title)).map((word) => `${word.value} over ${room.name}`);
+    });
+  };
+  for (const [w, h] of [[320, 410], [380, 487], [600, 353], [1100, 647]] as const) {
+    const space = { w, h, margin: marginFor(w) };
+    const layout = layoutPlan(chart, w / h, undefined, [space]);
+    const ends = ['milo', ...chain(chart, 'milo', 'tilda')!.map((step) => step.to)];
+    for (const [ids, way] of [[ends, true], [ask(chart, 'the winter schedule').map((answer) => answer.id), false]] as const)
+      expect(tags(layout, fitPlan(layout, w, h, space.margin), w, h, ids, way), `${w} x ${h}`).toEqual([]);
+  }
 });

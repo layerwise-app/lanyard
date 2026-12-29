@@ -1,5 +1,6 @@
 import { indexOf } from '~/org/query';
 import type { Chart, Floor } from '~/org/types';
+import { plate } from './plate';
 import { fit } from './text';
 
 /** Lays teams out as rooms on a deck. World units: 1 place is 100 x 122. */
@@ -69,8 +70,42 @@ function grid(box: Box, n: number, name: string, door: Room['door'], size: numbe
   return best;
 }
 
-/** `left` holds people who are drawn where they used to be, by team. */
-export function layoutPlan(chart: Chart, ratio: number, left?: Map<string, string[]>): PlanLayout {
+/** Room for the measures drawn around a ship. */
+export const around = (tall: boolean) => (tall ? { l: 20, r: 74, t: 16, b: 26 } : { l: 24, r: 24, t: 24, b: 78 });
+
+/** Fits a drawing into a space, with room for the lines around the ship. */
+export function fitPlan(layout: Pick<PlanLayout, 'w' | 'h' | 'tall'>, w: number, h: number, margin = 14): { k: number; x: number; y: number } {
+  const extra = around(layout.tall);
+  const worldW = layout.w + extra.l + extra.r;
+  const worldH = layout.h + extra.t + extra.b;
+  const k = Math.min((w - margin * 2) / worldW, (h - margin * 2) / worldH);
+  return {
+    k,
+    x: (w - worldW * k) / 2 + extra.l * k,
+    y: (h - worldH * k) / 2 + extra.t * k
+  };
+}
+
+/** A space on a screen or a page that the plan will be fitted into. */
+export type Space = { w: number; h: number; margin?: number };
+
+/** Whether every room shows its name at this zoom. */
+export const allNamed = (layout: Pick<PlanLayout, 'rooms'>, k: number): boolean =>
+  layout.rooms.every((room) => plate(room, room.w * k, room.h * k, k).size > 0);
+
+/** How the search for room names goes: letters of at least this size first,
+ * then smaller ones. */
+const nameSizes = [9, 8, 7];
+const nameRounds = 40;
+/** Past this, the people would be too small to see. */
+const mostGrown = 2;
+/** A name that is only missing beside an open panel is worth less. */
+const someGrown = 1.35;
+
+/** `spaces` are where the whole plan will be seen, the most important first.
+ * Rooms grow until every name can be read in all of them.
+ * `left` holds people who are drawn where they used to be, by team. */
+export function layoutPlan(chart: Chart, ratio: number, left?: Map<string, string[]>, spaces: Space[] = []): PlanLayout {
   const index = indexOf(chart);
   const tall = ratio < 1;
   const label = tall && Object.keys(chart.team).length < 45 ? phoneLabel : labelSize;
@@ -109,6 +144,10 @@ export function layoutPlan(chart: Chart, ratio: number, left?: Map<string, strin
   deptTeams.forEach((team, i) => floorOf.set(team.id, team.floor || cycle[i % cycle.length]!));
 
   const shape = tall ? Math.max(0.42, Math.min(ratio, 0.95)) : Math.min(Math.max(ratio, 1), 3);
+  let first: PlanLayout | null = null;
+  let best: { layout: PlanLayout; missing: number; grown: number } | null = null;
+  let before = new Map<string, number>();
+  let named = 0;
   for (let round = 0; ; round++) {
     const depts = deptTeams.map((team) => nodeFor(team.id));
     // With 1 department, its teams tell the floors apart instead.
@@ -224,18 +263,50 @@ export function layoutPlan(chart: Chart, ratio: number, left?: Map<string, strin
       const box = tall ? { x: 0, y: bow, w: beam, h: bridgeLong } : { x: hold.w, y: 0, w: bridgeLong, h: beam };
       place(bridge, box, bridge.id, bowFloor, tall ? 'bottom' : 'left');
     }
-    if (fits || round > 160)
-      return {
-        w: tall ? beam : long + bow,
-        h: tall ? long + bow : beam,
-        tall,
-        body,
-        passage,
-        bow,
-        bowFloor,
-        rooms,
-        depts: deptBoxes,
-        people: Object.keys(chart.person).length
-      };
+    const layout: PlanLayout = {
+      w: tall ? beam : long + bow,
+      h: tall ? long + bow : beam,
+      tall,
+      body,
+      passage,
+      bow,
+      bowFloor,
+      rooms,
+      depts: deptBoxes,
+      people: Object.keys(chart.person).length
+    };
+    if (!first && !fits && round <= 160) continue;
+    if (!first) {
+      first = layout;
+      before = new Map(extra);
+    }
+    const least = nameSizes[Math.floor(named / nameRounds)]!;
+    const small = new Set<string>();
+    let missing = 0;
+    spaces.forEach((space, i) => {
+      const { k } = fitPlan(layout, space.w, space.h, space.margin);
+      for (const room of rooms) {
+        const { size } = plate(room, room.w * k, room.h * k, k);
+        if (size < least) small.add(room.teamId);
+        if (!size) missing += i ? 1 : 1000;
+      }
+    });
+    // Bigger rooms make everyone smaller, so a name may cost only so much.
+    const grown = (layout.w * layout.h) / (first.w * first.h);
+    if (fits && !small.size && grown < 1.3) return layout;
+    const most = best && best.missing < 1000 ? someGrown : mostGrown;
+    if (!best || (fits && grown < most && (missing < best.missing || (missing === best.missing && grown < best.grown)))) best = { layout, missing, grown };
+    named++;
+    // Most rooms are too small: go for the smallest letters at once.
+    if (named === 1 && small.size > rooms.length / 2) named = (nameSizes.length - 1) * nameRounds + 1;
+    const done = fits && !small.size;
+    if (named >= nameSizes.length * nameRounds) return best.layout;
+    const over = done || grown >= most;
+    if (over && least === nameSizes.at(-1)) return best.layout;
+    if (over || named % nameRounds === 0) {
+      if (over) named = (Math.floor(named / nameRounds) + 1) * nameRounds;
+      extra.clear();
+      for (const [id, by] of before) extra.set(id, by);
+    } else for (const id of small) extra.set(id, (extra.get(id) ?? 1) * 1.07);
   }
 }

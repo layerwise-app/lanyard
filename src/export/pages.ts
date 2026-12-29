@@ -1,11 +1,10 @@
 import { config } from '~/lanyard.config';
 import type { Painter } from '~/draw/painter';
 import { type View, drawPlan } from '~/draw/plan';
-import { type PlanLayout, layoutPlan } from '~/draw/plan-layout';
+import { type PlanLayout, fitPlan, layoutPlan } from '~/draw/plan-layout';
 import { fit } from '~/draw/text';
 import { drawTree } from '~/draw/tree';
 import { type TreeLayout, layoutTree } from '~/draw/tree-layout';
-import { fitPlan } from '~/draw/view';
 import { indexOf } from '~/org/query';
 import { partOf, peopleIn, withTeams } from '~/org/part';
 import { plural } from '~/org/text';

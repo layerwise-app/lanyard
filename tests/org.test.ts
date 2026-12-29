@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { drawPlan, plate, seats, toScreen } from '~/draw/plan';
-import { layoutPlan } from '~/draw/plan-layout';
+import { drawPlan, seats, toScreen } from '~/draw/plan';
+import { fitPlan, layoutPlan } from '~/draw/plan-layout';
 import { SvgPainter } from '~/draw/svg';
 import { drawTree, nodeText } from '~/draw/tree';
+import { plate } from '~/draw/plate';
 import { layoutTree, nodeH, nodeW } from '~/draw/tree-layout';
-import { fitPlan, fitTree } from '~/draw/view';
+import { fitTree } from '~/draw/view';
 import { cleanChart, cleanPatches } from '~/org/clean';
 import { chartCsv } from '~/org/csv';
 import { applyPatches, checkChart, invert } from '~/org/draft';

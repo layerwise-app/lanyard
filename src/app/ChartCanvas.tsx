@@ -1,12 +1,13 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type * as React from 'react';
 import { CanvasPainter, Pictures, loadFonts } from '~/draw/canvas';
-import { type Placed, type PlanState, type View, drawPlan, faceCenter, plate, toScreen } from '~/draw/plan';
-import { type Box, type PlanLayout, type Room, layoutPlan } from '~/draw/plan-layout';
+import { type Placed, type PlanState, type View, drawPlan, faceCenter, toScreen } from '~/draw/plan';
+import { type Box, type PlanLayout, type Room, type Space, fitPlan, layoutPlan } from '~/draw/plan-layout';
+import { plate } from '~/draw/plate';
 import { measure } from '~/draw/text';
 import { drawTree, nodeBox } from '~/draw/tree';
 import { layoutTree } from '~/draw/tree-layout';
-import { fitPlan, fitTree, frame, ratioFor } from '~/draw/view';
+import { fitTree, frame, marginFor, ratioFor, spacesFor, wholePlan } from '~/draw/view';
 import { indexOf } from '~/org/query';
 import type { Chart } from '~/org/types';
 
@@ -61,8 +62,10 @@ export function ChartCanvas(props: Props) {
   const [ready, setReady] = useState(false);
   const [spoken, setSpoken] = useState('');
   const [ratio, setRatio] = useState(0);
+  const [spaces, setSpaces] = useState<Space[]>([]);
+  const stage = useRef({ w: 0, h: 0 });
 
-  const plan = useMemo(() => (ratio && mode === 'plan' ? layoutPlan(chart, ratio, left) : null), [chart, ratio, left, mode]);
+  const plan = useMemo(() => (ratio && mode === 'plan' ? layoutPlan(chart, ratio, left, spaces) : null), [chart, ratio, left, mode, spaces]);
   const tree = useMemo(() => (ratio && mode === 'tree' ? layoutTree(chart, { ratio: Math.max(0.5, Math.min(ratio, 2.2)) }) : null), [chart, ratio, mode]);
 
   // Everything that changes many times a second lives here, outside React.
@@ -189,19 +192,24 @@ export function ChartCanvas(props: Props) {
   // The size of the space, watched so that panels can open and close.
   useLayoutEffect(() => {
     const element = box.current!;
-    const stage = element.closest('[data-stage]') ?? element;
+    const around = element.closest('[data-stage]') ?? element;
     const read = () => {
       const { width, height } = element.getBoundingClientRect();
       setSize((now) => (Math.abs(now.w - width) < 0.5 && Math.abs(now.h - height) < 0.5 ? now : { w: width, h: height }));
       // The rooms are laid out for the space with every panel closed, so that
       // opening 1 never moves a room to another place.
-      const all = stage.getBoundingClientRect();
-      if (all.width) setRatio(ratioFor(all.width, all.height - (stage.querySelector('[data-bar]')?.clientHeight ?? 0)));
+      const all = around.getBoundingClientRect();
+      if (!all.width) return;
+      const high = all.height - (around.querySelector('[data-bar]')?.clientHeight ?? 0);
+      stage.current = { w: all.width, h: high };
+      const next = spacesFor(all.width, high);
+      setRatio(ratioFor(all.width, high));
+      setSpaces((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
     };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(element);
-    observer.observe(stage);
+    observer.observe(around);
     return () => observer.disconnect();
   }, []);
 
@@ -234,7 +242,7 @@ export function ChartCanvas(props: Props) {
     const now = latest.current;
     const { w, h } = now.size;
     if (now.mode === 'tree' && now.tree) return fitTree(now.tree, w, h);
-    return now.plan ? fitPlan(now.plan, w, h, w < 500 ? 6 : 14) : live.current.view;
+    return now.plan ? wholePlan(now.plan, w, h, stage.current, now.plan.rooms.find((room) => room.teamId === now.chosenTeam || room.spots.some((spot) => spot.id === now.chosen && spot.kind !== 'second'))) : live.current.view;
   };
   const go = (to: View, ms = 420) => {
     const from = { ...live.current.view };
@@ -335,7 +343,8 @@ export function ChartCanvas(props: Props) {
 
   const zoomAt = (by: number, cx: number, cy: number, ms: number) => {
     const { view } = live.current;
-    const min = fitView().k * 0.8;
+    // No further out than the whole plan, where every room still has its name.
+    const min = fitView().k;
     const k = Math.max(min, Math.min(3.2, view.k * by));
     const to = { k, x: cx - ((cx - view.x) / view.k) * k, y: cy - ((cy - view.y) / view.k) * k };
     live.current.fitted = false;
@@ -361,7 +370,7 @@ export function ChartCanvas(props: Props) {
     const { w, h } = now.size;
     const room = now.plan?.rooms.find((item) => item.teamId === id);
     if (room && now.mode === 'plan') {
-      const k = Math.min((w * 0.86) / room.w, (h * 0.86) / room.h, 2.4);
+      const k = Math.max(fitView().k, Math.min((w * 0.86) / room.w, (h * 0.86) / room.h, 2.4));
       l.fitted = false;
       return go({ k, x: w / 2 - (room.x + room.w / 2) * k, y: h / 2 - (room.y + room.h / 2) * k });
     }
@@ -377,7 +386,7 @@ export function ChartCanvas(props: Props) {
   const frameAll = (ids: string[]) => {
     const { plan, tree, mode, size } = latest.current;
     const drawing = mode === 'tree' ? tree : plan;
-    const to = drawing && frame(drawing, ids, size.w, size.h, fitView().k * 0.8);
+    const to = drawing && frame(drawing, ids, size.w, size.h, (mode === 'plan' && plan ? fitPlan(plan, size.w, size.h).k : fitView().k) * 0.8);
     if (!to) return;
     live.current.fitted = false;
     go(to);
@@ -386,15 +395,20 @@ export function ChartCanvas(props: Props) {
     live.current.fitted = true;
     go(fitView());
   };
-  // On a small screen the panel takes half the space, so the plan comes closer
-  // to whoever it is about, and steps back when the panel closes.
+  // Where a panel leaves too little for the whole plan, the plan comes closer
+  // to whoever the panel is about, and steps back when it closes.
   const about = (way?.length ? way : lit?.length ? lit : chosen ? [chosen] : []).join(',');
-  const wasAbout = useRef('');
+  const framed = useRef(false);
   useEffect(() => {
-    if (!size.w || size.w >= 700) return;
-    if (about) frameAll(about.split(','));
-    else if (wasAbout.current) fit();
-    wasAbout.current = about;
+    if (!size.w) return;
+    const tight = Boolean(plan) && fitView().k > fitPlan(plan!, size.w, size.h, marginFor(size.w)).k * 1.001;
+    if (about && (size.w < 700 || tight)) {
+      frameAll(about.split(','));
+      framed.current = true;
+    } else if (framed.current) {
+      fit();
+      framed.current = false;
+    }
   }, [about, size, ready]);
 
   useImperativeHandle(handle, () => ({
@@ -491,7 +505,7 @@ export function ChartCanvas(props: Props) {
     if (drag.kind === 'pinch') {
       if (l.pointers.size < 2) return;
       const [a, b] = [...l.pointers.values()] as [typeof at, typeof at];
-      const k = Math.max(fitView().k * 0.8, Math.min(3.2, (drag.view.k * Math.hypot(a.x - b.x, a.y - b.y)) / drag.distance));
+      const k = Math.max(fitView().k, Math.min(3.2, (drag.view.k * Math.hypot(a.x - b.x, a.y - b.y)) / drag.distance));
       const cx = (a.x + b.x) / 2;
       const cy = (a.y + b.y) / 2;
       l.view = { k, x: cx - ((drag.cx - drag.view.x) / drag.view.k) * k, y: cy - ((drag.cy - drag.view.y) / drag.view.k) * k };
