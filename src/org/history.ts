@@ -126,7 +126,7 @@ export function factsOf(change: Change, chart: Chart): Fact[] {
   for (const patch of change.patches) {
     const record = (patch.a ?? patch.b)!;
     if (patch.t === 'line') {
-      const full = { ...(chart.line[patch.id] ?? {}), ...record } as Record<string, unknown>;
+      const full = { ...chart.line[patch.id], ...record } as Record<string, unknown>;
       const from = String(full.from ?? '');
       if (full.kind === 'dotted')
         out.push({

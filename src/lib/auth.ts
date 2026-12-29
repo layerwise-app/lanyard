@@ -29,7 +29,11 @@ export const auth = betterAuth({
       otpLength: 6,
       expiresIn: 300,
       allowedAttempts: 3,
+      // Accounts sign in with a password, so codes never make an account and
+      // no sign-in codes go out.
+      disableSignUp: true,
       async sendVerificationOTP({ email, otp, type }) {
+        if (type === 'sign-in') return;
         await sendAuthEmail({
           email,
           otp,

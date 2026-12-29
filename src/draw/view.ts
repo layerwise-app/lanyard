@@ -26,6 +26,7 @@ export function fitTree(layout: TreeLayout, w: number, h: number, margin = 24): 
  * redraw itself with every pixel. */
 export const ratioFor = (w: number, h: number): number => {
   const steps = [0.5, 0.62, 0.78, 1.05, 1.35, 1.7, 2.1, 2.6];
-  const ratio = w / Math.max(1, h);
+  // On a phone a ship standing up leaves its rooms the most width.
+  const ratio = w < 500 ? Math.min(0.78, w / Math.max(1, h)) : w / Math.max(1, h);
   return steps.reduce((a, b) => (Math.abs(Math.log(b / ratio)) < Math.abs(Math.log(a / ratio)) ? b : a));
 };

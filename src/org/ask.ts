@@ -142,7 +142,7 @@ export function ask(chart: Chart, question: string, limit = 8): Answer[] {
 
   // Someone on leave still answers, and so does the person covering for them.
   const index = indexOf(chart);
-  for (const answer of [...answers]) {
+  for (const answer of answers.slice()) {
     const leave = chart.person[answer.id]?.leave;
     if (!leave) continue;
     const back = leave.until ? ` until ${sayDay(leave.until)}` : '';

@@ -1,4 +1,6 @@
 import { createIsomorphicFn } from '@tanstack/react-start';
+import { config } from '~/lanyard.config';
+import { templates } from '~/org/templates';
 import { getRequestUrl } from '@tanstack/react-start/server';
 
 type Site = {
@@ -23,16 +25,17 @@ type Site = {
 
 /** What search engines and link previews read about this site. */
 export const site: Site = {
-  name: 'My App',
-  description: 'Built with Layerwise',
+  name: config.name,
+  description:
+    'An org chart and people directory drawn like a deck plan. Paste a list from a spreadsheet, see who does what, and find the right person to ask.',
   url: '',
-  image: '',
-  imageAlt: '',
+  image: '/og-image.png',
+  imageAlt: 'The deck plan of a ferry company: every team is a room with its people in it',
   googleSiteVerification: ''
 };
 
 /** Public pages in `/sitemap.xml`. Add every page search engines should find. */
-export const sitemapPaths: string[] = ['/'];
+export const sitemapPaths: string[] = ['/', ...(config.parts.templates ? ['/templates', ...templates.map((item) => `/templates/${item.slug}`)] : [])];
 
 const requestOrigin = createIsomorphicFn()
   .server(() => getRequestUrl().origin)

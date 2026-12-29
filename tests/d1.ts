@@ -57,6 +57,7 @@ export function world(start = '2026-12-29T18:00:00Z') {
   const db = testDb();
   const mails: SendEmailInput[] = [];
   const files = new Map<string, Uint8Array>();
+  const codes: { email: string; type: string }[] = [];
   const state = { now: new Date(start), mailFails: false };
   const users = new Map<string, Me>();
   const add = async (name: string, emailVerified = true): Promise<Me> => {
@@ -85,8 +86,12 @@ export function world(start = '2026-12-29T18:00:00Z') {
         for (const key of [keys].flat()) files.delete(key);
       }
     },
+    sendCode: async (email, type) => {
+      if (state.mailFails) throw new Error('no');
+      codes.push({ email, type });
+    },
     origin: 'https://lanyard.test',
     now: state.now
   });
-  return { db, mails, files, state, add, as, users };
+  return { db, mails, codes, files, state, add, as, users };
 }

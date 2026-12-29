@@ -43,7 +43,7 @@ beforeEach(async () => {
 });
 
 // What each action needs, called with real IDs. New actions must be added here.
-const inputs = async (): Promise<Record<Exclude<Action, 'listCompanies' | 'createCompany' | 'readInvitation' | 'acceptInvitation' | 'outside'>, { input: object; least: MemberRole }>> => {
+const inputs = async (): Promise<Record<Exclude<Action, 'listCompanies' | 'createCompany' | 'readInvitation' | 'acceptInvitation' | 'outside' | 'sendConfirmation' | 'sendReset'>, { input: object; least: MemberRole }>> => {
   const mine = await service.saveSheet(w.as('Ada'), { companyId, name: 'S', moves: [{ id: 'm', op: { op: 'setBoss', id: 'joel', bossId: 'callum' } }] });
   const joel = await memberId('Joel');
   return {
@@ -78,7 +78,7 @@ const run = (ctx: Ctx, action: string, input: object) => (service[action as Acti
 
 describe('roles', () => {
   it('every action is in the table below or needs no company', () => {
-    expect(new Set(Object.keys(service)).size).toBe(30);
+    expect(new Set(Object.keys(service)).size).toBe(32);
   });
   it('refuses strangers, visitors, removed members, and lower roles in every action', async () => {
     const table = await inputs();
@@ -119,6 +119,24 @@ describe('roles', () => {
     // Anyone else may leave.
     await service.removeMember(w.as('Joel'), { companyId, memberId: await memberId('Joel') });
     await expect(service.getCompany(w.as('Joel'), { companyId })).rejects.toMatchObject({ code: 'no-access' });
+  });
+});
+
+describe('codes by email', () => {
+  it('go to the signed-in address, and a reset never tells who has an account', async () => {
+    await w.add('Newt', false);
+    await expect(service.sendConfirmation(w.as(null), {})).rejects.toMatchObject({ code: 'signed-out' });
+    expect(await service.sendConfirmation(w.as('Newt'), {})).toEqual({ sent: true, why: '' });
+    expect(w.codes.at(-1)).toEqual({ email: 'newt@example.com', type: 'email-verification' });
+    const before = w.codes.length;
+    const known = await service.sendReset(w.as(null), { email: 'Newt@Example.com' });
+    const unknown = await service.sendReset(w.as(null), { email: 'nobody@example.com' });
+    expect(known).toEqual(unknown);
+    expect(w.codes.length).toBe(before + 1);
+    w.state.mailFails = true;
+    expect(await service.sendReset(w.as(null), { email: 'newt@example.com' })).toEqual(unknown);
+    expect(await service.sendConfirmation(w.as('Newt'), {})).toMatchObject({ sent: false });
+    w.state.mailFails = false;
   });
 });
 

@@ -162,20 +162,7 @@ export function drawPlan(p: Painter, chart: Chart, layout: PlanLayout, view: Vie
   const seen = (box: Box) =>
     !state.screen || (box.x < state.screen.w && box.y < state.screen.h && box.x + box.w > 0 && box.y + box.h > 0);
 
-  drawing(p, layout, view);
-  p.shape(hullPath(layout, view), { fill: navy });
-  drawBow(p, layout, view);
-  if (layout.passage) {
-    const lane = toScreen(layout.passage, view);
-    const inset = 9 * k;
-    const box = layout.tall
-      ? { ...lane, x: lane.x + inset, w: lane.w - inset * 2 }
-      : { ...lane, y: lane.y + inset, h: lane.h - inset * 2 };
-    p.rect(box.x, box.y, box.w, box.h, { fill: white });
-    const pen = { stroke: line, width: Math.max(0.5, k), dash: [10 * k, 6 * k] };
-    if (layout.tall) p.line(box.x + box.w / 2, box.y, box.x + box.w / 2, box.y + box.h, pen);
-    else p.line(box.x, box.y + box.h / 2, box.x + box.w, box.y + box.h / 2, pen);
-  }
+  drawShip(p, layout, view);
 
   const placed = new Map<string, Placed>();
   const small: Room[] = [];
@@ -215,6 +202,25 @@ export function drawPlan(p: Painter, chart: Chart, layout: PlanLayout, view: Vie
   if (state.sheet) drawSheet(p, chart, index, layout, view, state, placed);
   if (state.dark) drawDark(p, chart, index, layout, view, state, placed);
   return placed;
+}
+
+/** The hull, its bow, the passage, and the measures: all but the rooms. */
+export function drawShip(p: Painter, layout: PlanLayout, view: View) {
+  const { k } = view;
+  drawing(p, layout, view);
+  p.shape(hullPath(layout, view), { fill: navy });
+  drawBow(p, layout, view);
+  if (layout.passage) {
+    const lane = toScreen(layout.passage, view);
+    const inset = 9 * k;
+    const box = layout.tall
+      ? { ...lane, x: lane.x + inset, w: lane.w - inset * 2 }
+      : { ...lane, y: lane.y + inset, h: lane.h - inset * 2 };
+    p.rect(box.x, box.y, box.w, box.h, { fill: white });
+    const pen = { stroke: line, width: Math.max(0.5, k), dash: [10 * k, 6 * k] };
+    if (layout.tall) p.line(box.x + box.w / 2, box.y, box.x + box.w / 2, box.y + box.h, pen);
+    else p.line(box.x, box.y + box.h / 2, box.x + box.w, box.y + box.h / 2, pen);
+  }
 }
 
 /** The thin lines of the drawing itself: center line, frames, and measures. */
@@ -334,7 +340,8 @@ function labelDepts(p: Painter, layout: PlanLayout, view: View, small: Room[]) {
     if (without < rooms.length * 0.6) continue;
     const box = toScreen(dept, view);
     const label = fit(dept.name, 'display', [15, 13, 11, 10, 9], box.w - 16, 3);
-    if (label.cut || box.h < 30) continue;
+    const broken = label.lines.some((text, i) => i < label.lines.length - 1 && text.endsWith('-') && !dept.name.includes(text));
+    if (label.cut || broken || box.h < 30) continue;
     const h = label.lines.length * label.size * 1.15 + 10;
     const w = label.width + 14;
     p.rect(box.x + 4, box.y + 4, w, h, { fill: navy, stroke: white, width: 1 });
@@ -403,8 +410,9 @@ export function drawSpot(p: Painter, chart: Chart, index: Index, place: Box & { 
     p.rect(px - 1.5, y - 1.5, size + 3, size + 3, { stroke: f.ink, width: 2 });
 
   if (named) {
-    const label = person ? firstName(name) : 'Open';
-    const shown = shortest(label, person ? name : 'Open', w * 1.02);
+    // An open job says which job it is when the title fits.
+    const label = person ? firstName(name) : job!.title;
+    const shown = !person && measure(label, 'strong', 9.5) > w * 1.02 ? shortest('Open', 'Open', w * 1.02) : shortest(label, person ? name : 'Open', w * 1.02);
     if (shown) p.text(shown.text, x + w / 2, y + size + shown.size + 3, shown.face, shown.size, f.ink, 'center');
   }
   if (!near) return;
@@ -488,7 +496,7 @@ function shortest(first: string, full: string, max: number) {
   return measure(letters, 'strong', 9) <= max ? { text: letters, face: 'strong' as const, size: 9 } : null;
 }
 
-const faceOf = (place: Box) => {
+export const faceOf = (place: Box) => {
   const near = place.w >= 112;
   const size = near ? Math.min(place.w * 0.5, place.h * 0.42) : place.w >= 46 ? Math.min(place.w * 0.88, place.h - 17) : Math.min(place.w, place.h) * 0.88;
   return { x: near ? place.x + place.w * 0.03 : place.x + (place.w - size) / 2, y: place.y, size };

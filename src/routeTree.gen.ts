@@ -10,23 +10,34 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as ChartRouteImport } from './routes/chart'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SampleRouteImport } from './routes/sample'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as SignInOtpRouteImport } from './routes/sign-in_.otp'
+import { Route as ChartSplatRouteImport } from './routes/chart.$'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as DashboardCompanyIdRouteImport } from './routes/dashboard.$companyId'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as SampleSplatRouteImport } from './routes/sample.$'
+import { Route as TemplatesIndexRouteImport } from './routes/templates.index'
+import { Route as TemplatesSlugRouteImport } from './routes/templates.$slug'
+import { Route as ViewTokenRouteImport } from './routes/view.$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as DashboardCompanyIdSplatRouteImport } from './routes/dashboard.$companyId.$'
+import { Route as ViewTokenSplatRouteImport } from './routes/view.$token.$'
+import { Route as ApiPhotoCompanyIdSplatRouteImport } from './routes/api/photo.$companyId.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+const ChartRoute = ChartRouteImport.update({
+  id: '/chart',
+  path: '/chart',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -37,6 +48,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   id: '/robots.txt',
   path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SampleRoute = SampleRouteImport.update({
+  id: '/sample',
+  path: '/sample',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -54,9 +70,44 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SignInOtpRoute = SignInOtpRouteImport.update({
-  id: '/sign-in_/otp',
-  path: '/sign-in/otp',
+const ChartSplatRoute = ChartSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => ChartRoute,
+} as any)
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/dashboard/',
+  path: '/dashboard/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardCompanyIdRoute = DashboardCompanyIdRouteImport.update({
+  id: '/dashboard/$companyId',
+  path: '/dashboard/$companyId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SampleSplatRoute = SampleSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => SampleRoute,
+} as any)
+const TemplatesIndexRoute = TemplatesIndexRouteImport.update({
+  id: '/templates/',
+  path: '/templates/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TemplatesSlugRoute = TemplatesSlugRouteImport.update({
+  id: '/templates/$slug',
+  path: '/templates/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ViewTokenRoute = ViewTokenRouteImport.update({
+  id: '/view/$token',
+  path: '/view/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -64,87 +115,175 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardCompanyIdSplatRoute = DashboardCompanyIdSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => DashboardCompanyIdRoute,
+} as any)
+const ViewTokenSplatRoute = ViewTokenSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => ViewTokenRoute,
+} as any)
+const ApiPhotoCompanyIdSplatRoute = ApiPhotoCompanyIdSplatRouteImport.update({
+  id: '/api/photo/$companyId/$',
+  path: '/api/photo/$companyId/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/chart': typeof ChartRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sample': typeof SampleRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/sign-in/otp': typeof SignInOtpRoute
+  '/chart/$': typeof ChartSplatRoute
+  '/dashboard/$companyId': typeof DashboardCompanyIdRouteWithChildren
+  '/invite/$token': typeof InviteTokenRoute
+  '/sample/$': typeof SampleSplatRoute
+  '/templates/$slug': typeof TemplatesSlugRoute
+  '/view/$token': typeof ViewTokenRouteWithChildren
+  '/dashboard/': typeof DashboardIndexRoute
+  '/templates/': typeof TemplatesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/dashboard/$companyId/$': typeof DashboardCompanyIdSplatRoute
+  '/view/$token/$': typeof ViewTokenSplatRoute
+  '/api/photo/$companyId/$': typeof ApiPhotoCompanyIdSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/chart': typeof ChartRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sample': typeof SampleRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/sign-in/otp': typeof SignInOtpRoute
+  '/chart/$': typeof ChartSplatRoute
+  '/dashboard/$companyId': typeof DashboardCompanyIdRouteWithChildren
+  '/invite/$token': typeof InviteTokenRoute
+  '/sample/$': typeof SampleSplatRoute
+  '/templates/$slug': typeof TemplatesSlugRoute
+  '/view/$token': typeof ViewTokenRouteWithChildren
+  '/dashboard': typeof DashboardIndexRoute
+  '/templates': typeof TemplatesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/dashboard/$companyId/$': typeof DashboardCompanyIdSplatRoute
+  '/view/$token/$': typeof ViewTokenSplatRoute
+  '/api/photo/$companyId/$': typeof ApiPhotoCompanyIdSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/chart': typeof ChartRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sample': typeof SampleRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/sign-in_/otp': typeof SignInOtpRoute
+  '/chart/$': typeof ChartSplatRoute
+  '/dashboard/$companyId': typeof DashboardCompanyIdRouteWithChildren
+  '/invite/$token': typeof InviteTokenRoute
+  '/sample/$': typeof SampleSplatRoute
+  '/templates/$slug': typeof TemplatesSlugRoute
+  '/view/$token': typeof ViewTokenRouteWithChildren
+  '/dashboard/': typeof DashboardIndexRoute
+  '/templates/': typeof TemplatesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/dashboard/$companyId/$': typeof DashboardCompanyIdSplatRoute
+  '/view/$token/$': typeof ViewTokenSplatRoute
+  '/api/photo/$companyId/$': typeof ApiPhotoCompanyIdSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/dashboard'
+    | '/chart'
     | '/forgot-password'
     | '/robots.txt'
+    | '/sample'
     | '/sign-in'
     | '/sign-up'
     | '/sitemap.xml'
-    | '/sign-in/otp'
+    | '/chart/$'
+    | '/dashboard/$companyId'
+    | '/invite/$token'
+    | '/sample/$'
+    | '/templates/$slug'
+    | '/view/$token'
+    | '/dashboard/'
+    | '/templates/'
     | '/api/auth/$'
+    | '/dashboard/$companyId/$'
+    | '/view/$token/$'
+    | '/api/photo/$companyId/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/dashboard'
+    | '/chart'
     | '/forgot-password'
     | '/robots.txt'
+    | '/sample'
     | '/sign-in'
     | '/sign-up'
     | '/sitemap.xml'
-    | '/sign-in/otp'
+    | '/chart/$'
+    | '/dashboard/$companyId'
+    | '/invite/$token'
+    | '/sample/$'
+    | '/templates/$slug'
+    | '/view/$token'
+    | '/dashboard'
+    | '/templates'
     | '/api/auth/$'
+    | '/dashboard/$companyId/$'
+    | '/view/$token/$'
+    | '/api/photo/$companyId/$'
   id:
     | '__root__'
     | '/'
-    | '/dashboard'
+    | '/chart'
     | '/forgot-password'
     | '/robots.txt'
+    | '/sample'
     | '/sign-in'
     | '/sign-up'
     | '/sitemap.xml'
-    | '/sign-in_/otp'
+    | '/chart/$'
+    | '/dashboard/$companyId'
+    | '/invite/$token'
+    | '/sample/$'
+    | '/templates/$slug'
+    | '/view/$token'
+    | '/dashboard/'
+    | '/templates/'
     | '/api/auth/$'
+    | '/dashboard/$companyId/$'
+    | '/view/$token/$'
+    | '/api/photo/$companyId/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DashboardRoute: typeof DashboardRoute
+  ChartRoute: typeof ChartRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SampleRoute: typeof SampleRouteWithChildren
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  SignInOtpRoute: typeof SignInOtpRoute
+  DashboardCompanyIdRoute: typeof DashboardCompanyIdRouteWithChildren
+  InviteTokenRoute: typeof InviteTokenRoute
+  TemplatesSlugRoute: typeof TemplatesSlugRoute
+  ViewTokenRoute: typeof ViewTokenRouteWithChildren
+  DashboardIndexRoute: typeof DashboardIndexRoute
+  TemplatesIndexRoute: typeof TemplatesIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiPhotoCompanyIdSplatRoute: typeof ApiPhotoCompanyIdSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -156,11 +295,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
+    '/chart': {
+      id: '/chart'
+      path: '/chart'
+      fullPath: '/chart'
+      preLoaderRoute: typeof ChartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -175,6 +314,13 @@ declare module '@tanstack/react-router' {
       path: '/robots.txt'
       fullPath: '/robots.txt'
       preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sample': {
+      id: '/sample'
+      path: '/sample'
+      fullPath: '/sample'
+      preLoaderRoute: typeof SampleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -198,11 +344,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sign-in_/otp': {
-      id: '/sign-in_/otp'
-      path: '/sign-in/otp'
-      fullPath: '/sign-in/otp'
-      preLoaderRoute: typeof SignInOtpRouteImport
+    '/chart/$': {
+      id: '/chart/$'
+      path: '/$'
+      fullPath: '/chart/$'
+      preLoaderRoute: typeof ChartSplatRouteImport
+      parentRoute: typeof ChartRoute
+    }
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/dashboard'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/$companyId': {
+      id: '/dashboard/$companyId'
+      path: '/dashboard/$companyId'
+      fullPath: '/dashboard/$companyId'
+      preLoaderRoute: typeof DashboardCompanyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sample/$': {
+      id: '/sample/$'
+      path: '/$'
+      fullPath: '/sample/$'
+      preLoaderRoute: typeof SampleSplatRouteImport
+      parentRoute: typeof SampleRoute
+    }
+    '/templates/': {
+      id: '/templates/'
+      path: '/templates'
+      fullPath: '/templates/'
+      preLoaderRoute: typeof TemplatesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/templates/$slug': {
+      id: '/templates/$slug'
+      path: '/templates/$slug'
+      fullPath: '/templates/$slug'
+      preLoaderRoute: typeof TemplatesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/view/$token': {
+      id: '/view/$token'
+      path: '/view/$token'
+      fullPath: '/view/$token'
+      preLoaderRoute: typeof ViewTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -212,19 +407,91 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/$companyId/$': {
+      id: '/dashboard/$companyId/$'
+      path: '/$'
+      fullPath: '/dashboard/$companyId/$'
+      preLoaderRoute: typeof DashboardCompanyIdSplatRouteImport
+      parentRoute: typeof DashboardCompanyIdRoute
+    }
+    '/view/$token/$': {
+      id: '/view/$token/$'
+      path: '/$'
+      fullPath: '/view/$token/$'
+      preLoaderRoute: typeof ViewTokenSplatRouteImport
+      parentRoute: typeof ViewTokenRoute
+    }
+    '/api/photo/$companyId/$': {
+      id: '/api/photo/$companyId/$'
+      path: '/api/photo/$companyId/$'
+      fullPath: '/api/photo/$companyId/$'
+      preLoaderRoute: typeof ApiPhotoCompanyIdSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface ChartRouteChildren {
+  ChartSplatRoute: typeof ChartSplatRoute
+}
+
+const ChartRouteChildren: ChartRouteChildren = {
+  ChartSplatRoute: ChartSplatRoute,
+}
+
+const ChartRouteWithChildren = ChartRoute._addFileChildren(ChartRouteChildren)
+
+interface SampleRouteChildren {
+  SampleSplatRoute: typeof SampleSplatRoute
+}
+
+const SampleRouteChildren: SampleRouteChildren = {
+  SampleSplatRoute: SampleSplatRoute,
+}
+
+const SampleRouteWithChildren =
+  SampleRoute._addFileChildren(SampleRouteChildren)
+
+interface DashboardCompanyIdRouteChildren {
+  DashboardCompanyIdSplatRoute: typeof DashboardCompanyIdSplatRoute
+}
+
+const DashboardCompanyIdRouteChildren: DashboardCompanyIdRouteChildren = {
+  DashboardCompanyIdSplatRoute: DashboardCompanyIdSplatRoute,
+}
+
+const DashboardCompanyIdRouteWithChildren =
+  DashboardCompanyIdRoute._addFileChildren(DashboardCompanyIdRouteChildren)
+
+interface ViewTokenRouteChildren {
+  ViewTokenSplatRoute: typeof ViewTokenSplatRoute
+}
+
+const ViewTokenRouteChildren: ViewTokenRouteChildren = {
+  ViewTokenSplatRoute: ViewTokenSplatRoute,
+}
+
+const ViewTokenRouteWithChildren = ViewTokenRoute._addFileChildren(
+  ViewTokenRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DashboardRoute: DashboardRoute,
+  ChartRoute: ChartRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  SampleRoute: SampleRouteWithChildren,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  SignInOtpRoute: SignInOtpRoute,
+  DashboardCompanyIdRoute: DashboardCompanyIdRouteWithChildren,
+  InviteTokenRoute: InviteTokenRoute,
+  TemplatesSlugRoute: TemplatesSlugRoute,
+  ViewTokenRoute: ViewTokenRouteWithChildren,
+  DashboardIndexRoute: DashboardIndexRoute,
+  TemplatesIndexRoute: TemplatesIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiPhotoCompanyIdSplatRoute: ApiPhotoCompanyIdSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

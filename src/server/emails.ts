@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { emailDay } from '~/db/schema';
 import { config } from '~/lanyard.config';
 import type { ProjectEmailRpc } from '~/lib/email';
@@ -20,6 +20,11 @@ export async function takeEmail(db: Db, now = new Date()): Promise<boolean> {
     })
     .returning({ count: emailDay.count });
   return rows.length > 0;
+}
+
+export async function emailsLeft(db: Db, now = new Date()): Promise<boolean> {
+  const [row] = await db.select().from(emailDay).where(eq(emailDay.day, now.toISOString().slice(0, 10)));
+  return (row?.count ?? 0) < config.limits.emailsPerDay;
 }
 
 /** What the page says about an email. The action itself is already saved. */

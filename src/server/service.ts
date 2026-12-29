@@ -20,11 +20,10 @@ import {
   OrgError,
   type Patch,
   type Viewer,
-  companyOf,
-  newId
+  companyOf
 } from '~/org/types';
 import { hiddenFields, mayDo, outsideChart, redact, redactChange } from '~/org/visibility';
-import { type Sent, invitationMail, sendMail, sheetMail } from './emails';
+import { type Sent, emailsLeft, invitationMail, sendMail, sheetMail } from './emails';
 import { stripMetadata } from './files';
 import { type Db, insertMany, isTaken, loadChange, loadChanges, loadChangesAfter, loadChart, runBatch, writeChange, writeRecords } from './store';
 
@@ -36,6 +35,8 @@ export type Ctx = {
   user: Me | null;
   email: Pick<ProjectEmailRpc, 'send'>;
   storage: Pick<ProjectStorageRpc, 'put' | 'get' | 'delete'>;
+  /** Makes a one-time code and emails it. Throws when no email went out. */
+  sendCode: (email: string, type: 'email-verification' | 'forget-password') => Promise<void>;
   origin: string;
   now: Date;
 };
@@ -223,7 +224,33 @@ async function linkFor(db: Db, token: unknown) {
   return row;
 }
 
+const emailLimit = `Today’s ${config.limits.emailsPerDay} emails are used up. Try again tomorrow.`;
+
 export const service = {
+  // Codes by email
+
+  async sendConfirmation(ctx: Ctx, _input: Record<string, never>): Promise<Sent> {
+    const user = signedIn(ctx);
+    if (user.emailVerified) return { sent: true, why: '' };
+    if (!(await emailsLeft(ctx.db, ctx.now))) return { sent: false, why: emailLimit };
+    try {
+      await ctx.sendCode(user.email, 'email-verification');
+      return { sent: true, why: '' };
+    } catch (error) {
+      console.warn('[email]', error instanceof Error ? error.message : error);
+      return { sent: false, why: 'The email couldn’t be sent. Try again in a few minutes.' };
+    }
+  },
+
+  /** Says the same for every address, so nobody learns who has an account. */
+  async sendReset(ctx: Ctx, { email }: { email: string }): Promise<Sent> {
+    if (!(await emailsLeft(ctx.db, ctx.now))) return { sent: false, why: emailLimit };
+    const address = cleanText(email, 254).toLowerCase();
+    const [user] = await ctx.db.select({ email: t.user.email }).from(t.user).where(eq(t.user.email, address));
+    if (user) await ctx.sendCode(user.email, 'forget-password').catch((error: unknown) => console.warn('[email]', error instanceof Error ? error.message : error));
+    return { sent: true, why: '' };
+  },
+
   // Companies
 
   async listCompanies(ctx: Ctx, _input: Record<string, never>) {
@@ -308,7 +335,7 @@ export const service = {
     return {
       seq,
       chart: redact(chart, viewer),
-      me: { memberId: member.id, role: member.role, personId: member.personId, team: viewer.role === 'manager' && viewer.personId ? [...indexOf(chart).below(viewer.personId)] : [] }
+      me: { memberId: member.id, userId: member.userId, role: member.role, personId: member.personId, team: viewer.role === 'manager' && viewer.personId ? [...indexOf(chart).below(viewer.personId)] : [] }
     };
   },
 
@@ -540,7 +567,7 @@ export const service = {
         .where(and(eq(t.invitation.companyId, companyId), isNull(t.invitation.usedAt), gt(t.invitation.expiresAt, ctx.now)))
     ]);
     return {
-      members: members.map(({ userId: _, ...row }) => row),
+      members: members.map(({ userId: _userId, ...row }) => row),
       invitations: invitations.map((row) => ({ ...row, expiresAt: iso(row.expiresAt) }))
     };
   },
