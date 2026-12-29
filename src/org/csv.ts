@@ -3,6 +3,10 @@ import { toCsv } from './import/table';
 import { indexOf } from './query';
 import type { Chart } from './types';
 
+/** A single phrase with a comma in it ends in a semicolon, so it stays whole. */
+const phrases = (items: string[]): string =>
+  items.length === 1 && items[0]!.includes(',') ? `${items[0]};` : items.join('; ');
+
 /** The whole chart (or 1 team and everything in it) as a list. Lanyard can
  * read this file again without losing anything in it. */
 export function chartCsv(chart: Chart, teamId = ''): string {
@@ -40,8 +44,8 @@ export function chartCsv(chart: Chart, teamId = ''): string {
       person.birthday,
       person.kind,
       person.hours,
-      person.languages.join('; '),
-      person.ask.join('; '),
+      phrases(person.languages),
+      phrases(person.ask),
       person.job
     ]);
   }

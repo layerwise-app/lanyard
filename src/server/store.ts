@@ -92,6 +92,14 @@ export function writeRecords(db: Db, companyId: string, chart: Chart, patches: P
   return [...out, ...upserts];
 }
 
+/** Any number of rows in 1 statement per 400. For tables without timestamps. */
+export function insertMany(db: Db, table: SQLiteTable, rows: Record<string, unknown>[]) {
+  const columns = Object.entries(table as unknown as Record<string, Column>).filter(([, column]) => getTableConfig(table).columns.includes(column as never));
+  const names = sql.raw(columns.map(([, column]) => `"${column.name}"`).join(', '));
+  const values = sql.raw(columns.map(([key]) => `json_extract(value, '$.${key}')`).join(', '));
+  return chunk(rows, 400).map((part) => db.run(sql`insert into ${table} (${names}) select ${values} from json_each(${JSON.stringify(part)})`));
+}
+
 export type NewChange = Pick<Change, 'say' | 'patches'> & {
   byId: string;
   by: string;
@@ -185,4 +193,3 @@ export async function loadChangesAfter(db: Db, companyId: string, at: string) {
   return join(rows);
 }
 
-export const nextChart = applyPatches;

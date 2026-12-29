@@ -481,7 +481,7 @@ export function planImport(chart: Chart, input: ImportInput): ImportPlan {
     }
     if (cells.kind) set.kind = readKind(cells.kind);
     const several = (value: string, max: number) =>
-      [...new Set(value.split(/[;,|]/).map((item) => cleanText(item, max)).filter(Boolean))].slice(0, 12);
+      [...new Set(value.split(value.includes(';') ? ';' : /[,|]/).map((item) => cleanText(item, max)).filter(Boolean))].slice(0, 12);
     if (cells.languages) set.languages = several(cells.languages, 40);
     if (cells.ask) set.ask = several(cells.ask, config.limits.text.phrase);
 

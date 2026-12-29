@@ -2,7 +2,7 @@ import { indexOf } from '~/org/query';
 import type { Chart, Floor } from '~/org/types';
 
 export const nodeW = 208;
-export const nodeH = 62;
+export const nodeH = 66;
 const gapX = 18;
 const gapY = 8;
 const drop = 14;

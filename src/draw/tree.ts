@@ -80,17 +80,16 @@ function drawNode(p: Painter, chart: Chart, node: TreeNode, b: Box, state: PlanS
   }
 }
 
-/** Name, title, and tag for 1 box, always 4 lines or fewer and never cut
- * while there is a smaller size that fits. */
+/** Name, title, and tag for 1 box: smaller before shorter, so that a long name
+ * with a long title still shows both. */
 export function nodeText(name: string, title: string, max: number, tag = '') {
   const n = fit(name, 'display', [11.5, 10.5, 9.5], max, 2);
-  const left = 4 - n.lines.length - (tag ? 1 : 0);
-  let t = wrap(title, 'body', 10.5, max, left);
+  const space = nodeH - 4 - n.lines.length * n.size * 1.16 - (tag ? 9.5 * 1.16 : 0);
   let size = 10.5;
-  for (const smaller of [9.5, 8.5]) {
+  let t = wrap(title, 'body', size, max, 1);
+  for (size of [10.5, 9.5, 8.5]) {
+    t = wrap(title, 'body', size, max, Math.max(1, Math.floor(space / (size * 1.16))));
     if (!t.cut) break;
-    size = smaller;
-    t = wrap(title, 'body', size, max, left);
   }
   return [
     ...n.lines.map((text) => ({ text, face: 'display' as const, size: n.size })),
