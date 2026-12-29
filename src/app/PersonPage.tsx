@@ -62,7 +62,7 @@ export function PersonPage({ id }: { id: string }) {
               <p className='mt-1 text-lg'>{index.teamOf(id)?.name}{person.kind === 'contractor' ? ', contractor' : person.kind === 'seasonal' ? ', seasonal' : ''}</p>
               {person.leave ? <p className='mt-5 w-fit bg-red px-3 py-2 font-semibold text-white'>{leaveLine(chart, id)}</p> : null}
             </div>
-            <div className='flex flex-wrap gap-3'>
+            <div className='no-print flex flex-wrap gap-3'>
               <Button asChild><SpaceLink to='' search={{ at: id }}>Show on the plan</SpaceLink></Button>
               {config.parts.chain && !own ? <Button asChild look='line'><SpaceLink to='' search={{ from: space.me.personId || id, ...(space.me.personId && { to: id }) }}>How do we work together?</SpaceLink></Button> : null}
               {mayEdit ? <Button look='line' onClick={() => setEditing(true)}>{own ? 'Edit your page' : 'Edit'}</Button> : null}
@@ -71,7 +71,7 @@ export function PersonPage({ id }: { id: string }) {
           <div className='relative max-md:mx-4 max-md:mb-6 max-md:max-w-72'>
             <Face person={person} base={space.photoBase} pixels={640} className='w-full' alt={person.photo ? person.photoAlt || `Portrait of ${person.name}` : ''} />
             {may('photo') ? (
-              <Button size='sm' look='line' className='absolute bottom-3 left-3' onClick={() => setPhoto(true)}>{person.photo ? 'Change the portrait' : 'Add a portrait'}</Button>
+              <Button size='sm' look='line' className='no-print absolute bottom-3 left-3' onClick={() => setPhoto(true)}>{person.photo ? 'Change the portrait' : 'Add a portrait'}</Button>
             ) : null}
           </div>
         </div>

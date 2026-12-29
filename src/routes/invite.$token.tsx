@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { AuthLink, AuthPage } from '~/app/AuthPage';
 import { Problem, useWork } from '~/app/bits';
 import { Button } from '~/components/ui/button';
@@ -30,7 +30,7 @@ function Invite() {
   const navigate = useNavigate();
   const work = useWork();
   if (invitation.state !== 'open')
-    return <AuthPage title={states[invitation.state][0]} about={states[invitation.state][1]}><AuthLink to='/sign-in'>Sign in</AuthLink></AuthPage>;
+    return <AuthPage title={states[invitation.state][0]} about={states[invitation.state][1]}>{email ? <Button asChild><Link to='/dashboard'>See your companies</Link></Button> : <AuthLink to='/sign-in'>Sign in</AuthLink>}</AuthPage>;
   const next = `/invite/${token}`;
   const right = email.toLowerCase() === invitation.email;
   return (
